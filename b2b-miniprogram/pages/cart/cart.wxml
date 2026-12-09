@@ -1,0 +1,59 @@
+<view class="page with-tabbar">
+  <view class="app-header">
+    <view class="brand">
+      <view class="brand-mark">批</view>
+      <view>
+        <view class="brand-name">批运</view>
+        <view class="brand-sub">商户端 · 同城履约</view>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="user-name">配送清单</view>
+      <view class="logout" bindtap="goConfirm">去结算</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">正在核对清单…</view>
+  <view wx:elif="{{items.length === 0}}" class="empty">
+    <view>购物车还是空的</view>
+    <view class="empty-sub">去商品页挑几箱货</view>
+  </view>
+  <view wx:else>
+    <view class="cart-toolbar">
+      <view class="check {{allChecked ? 'on' : ''}}" bindtap="toggleAll">{{allChecked ? '✓' : ''}}</view>
+      <text class="toolbar-label">全选</text>
+      <text class="toolbar-hint">已勾选 {{checkedCount}} 项</text>
+    </view>
+
+    <view wx:for="{{items}}" wx:key="id" class="cart-row {{item.invalid ? 'invalid' : ''}}">
+      <view class="check {{item.checked ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggle">{{item.checked ? '✓' : ''}}</view>
+      <view class="thumb {{item.thumbClass}}">{{item.initial}}</view>
+      <view class="cart-main">
+        <view class="product-name">{{item.productName}}</view>
+        <view class="product-meta">{{item.spec || '标准规格'}}</view>
+        <view wx:if="{{item.invalid}}" class="invalid-reason">{{item.invalidReason}}</view>
+        <view class="cart-bottom">
+          <view>
+            <text class="price">¥{{item.priceText}}</text>
+          </view>
+          <view class="stepper">
+            <view class="step-btn" data-id="{{item.id}}" data-delta="-1" bindtap="changeQty">−</view>
+            <text class="step-value">{{item.quantity}}</text>
+            <view class="step-btn" data-id="{{item.id}}" data-delta="1" bindtap="changeQty">＋</view>
+          </view>
+        </view>
+      </view>
+      <view class="cart-remove" data-id="{{item.id}}" bindtap="remove">删</view>
+    </view>
+  </view>
+
+  <view wx:if="{{items.length > 0}}" class="cart-footer">
+    <view>
+      <view class="footer-label">合计</view>
+      <view class="footer-total">¥{{total}}</view>
+    </view>
+    <button class="btn btn-primary" bindtap="goConfirm" disabled="{{checkedCount === 0}}">去结算</button>
+  </view>
+</view>
+
+<tab-bar active="cart" cart-count="{{cartCount}}" />

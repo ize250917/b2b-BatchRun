@@ -1,0 +1,30 @@
+# =====================================================================
+# DineFlow 测试环境配置（src/test/resources）。
+# 说明：测试使用独立的 MySQL 库 dineflow_test，避免污染业务库 dineflow。
+#
+# 首次运行前需初始化测试库（详见 mysql/create-test-database.sql）：
+#   mysql -u root -p < src/main/resources/mysql/create-test-database.sql
+#   mysql -u dineflow -p dineflow_test < src/main/resources/mysql/schema-mysql.sql
+#
+# 测试库为空时，DataSeeder 会在首次启动时自动写入测试所需的演示数据；
+# 已有数据时直接跳过（employee 非空判断），不会重复插入。
+# 如需其他测试库，可设置环境变量 TEST_DB_URL 覆盖。
+# =====================================================================
+
+spring:
+  datasource:
+    # 默认使用独立测试库 dineflow_test；可用 TEST_DB_URL 覆盖
+    url: ${TEST_DB_URL:jdbc:mysql://localhost:3306/dineflow_test?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true}
+    username: ${MYSQL_USER:dineflow}
+    password: ${MYSQL_PASSWORD:CHANGE_ME_STRONG_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      # 测试库的表由人工执行 schema-mysql.sql 创建
+      mode: never
+
+# 应用自定义配置
+app:
+  seed:
+    # 空库时自动写入标准种子数据（与 DataSeeder 代码一致），供测试使用
+    enabled: true

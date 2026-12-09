@@ -1,0 +1,50 @@
+<view class="page with-tabbar">
+  <view class="app-header">
+    <view class="brand">
+      <view class="brand-mark">批</view>
+      <view>
+        <view class="brand-name">批运</view>
+        <view class="brand-sub">商户端 · 同城履约</view>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="user-name">{{user ? user.displayName : '商户'}}</view>
+      <view class="logout" bindtap="logout">退出</view>
+    </view>
+  </view>
+
+  <view class="search-row">
+    <input class="search-input" placeholder="搜商品名或条码" value="{{keyword}}"
+           bindinput="onKeywordInput" bindconfirm="search" confirm-type="search" />
+    <button class="btn btn-sm" bindtap="search">查询</button>
+  </view>
+
+  <scroll-view class="chip-scroll" scroll-x>
+    <view class="chip {{activeCategory == 0 ? 'active' : ''}}" data-id="all" bindtap="selectCategory">全部</view>
+    <view wx:for="{{categories}}" wx:key="id"
+          class="chip {{activeCategory == item.id ? 'active' : ''}}"
+          data-id="{{item.id}}" bindtap="selectCategory">{{item.name}}</view>
+  </scroll-view>
+
+  <view wx:if="{{loading}}" class="empty">正在装货…</view>
+  <view wx:elif="{{products.length === 0}}" class="empty">这个片区还没有上架商品</view>
+  <view wx:else class="product-list">
+    <view wx:for="{{products}}" wx:key="id" class="product-row">
+      <view class="thumb {{item.thumbClass}}">{{item.initial}}</view>
+      <view class="product-main">
+        <view class="product-name">{{item.name}}</view>
+        <view class="product-meta">{{item.spec || item.unit || '标准规格'}} · 库存 {{item.stock}}</view>
+        <view class="product-price">
+          <text class="price">¥{{item.priceText}}</text>
+          <text class="price-unit">/{{item.unit || '箱'}}</text>
+        </view>
+      </view>
+      <view class="product-side">
+        <button class="add-btn" data-id="{{item.id}}" bindtap="addToCart"
+                disabled="{{item.stock <= 0}}">{{item.stock <= 0 ? '缺货' : '加购'}}</button>
+      </view>
+    </view>
+  </view>
+</view>
+
+<tab-bar active="products" cart-count="{{cartCount}}" />

@@ -1,0 +1,23 @@
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Build
+target/
+dist/
+node_modules/
+*.log
+
+# WeChat DevTools private config
+project.private.config.json

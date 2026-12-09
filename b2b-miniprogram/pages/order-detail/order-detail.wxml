@@ -1,0 +1,101 @@
+<view class="page">
+  <view class="app-header">
+    <view class="brand">
+      <view class="brand-mark">批</view>
+      <view>
+        <view class="brand-name">批运</view>
+        <view class="brand-sub">商户端 · 订单详情</view>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="logout" bindtap="back">返回</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+  <view wx:elif="{{!detail}}" class="empty">订单不存在</view>
+  <view wx:else>
+    <view class="detail-card">
+      <view class="order-card-head">
+        <text class="order-no">{{detail.task.orderNo}}</text>
+        <text class="order-status">{{detail.task.statusText}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">支付状态</text>
+        <text class="detail-value">{{detail.task.payText}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">收货地址</text>
+        <text class="detail-value">{{detail.task.addressSnapshot || '-'}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">预约时间</text>
+        <text class="detail-value">{{detail.task.appointmentText}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">配送日期</text>
+        <text class="detail-value">{{detail.task.deliveryText}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">合计</text>
+        <text class="detail-value price">¥{{detail.task.totalText}}</text>
+      </view>
+      <view wx:if="{{detail.task.remark}}" class="detail-row">
+        <text class="detail-label">备注</text>
+        <text class="detail-value">{{detail.task.remark}}</text>
+      </view>
+      <view wx:if="{{detail.task.cancelReason}}" class="detail-row">
+        <text class="detail-label">取消原因</text>
+        <text class="detail-value">{{detail.task.cancelReason}}</text>
+      </view>
+      <view wx:if="{{detail.task.abnormalReason}}" class="detail-row">
+        <text class="detail-label">异常原因</text>
+        <text class="detail-value">{{detail.task.abnormalReason}}</text>
+      </view>
+    </view>
+
+    <view class="detail-card">
+      <view class="section-title">商品明细</view>
+      <view wx:for="{{detail.items}}" wx:key="id" class="detail-item">
+        <view class="detail-item-main">
+          <view class="product-name">{{item.productName}}</view>
+          <view class="product-meta">{{item.spec || '标准规格'}} · ¥{{item.priceText}}</view>
+        </view>
+        <view class="detail-item-side">
+          <view class="product-meta">×{{item.quantity}}</view>
+          <view class="line-amount">¥{{item.amountText}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{detail.wave}}" class="detail-card">
+      <view class="section-title">批次 / 车辆</view>
+      <view class="detail-row">
+        <text class="detail-label">批次号</text>
+        <text class="detail-value">{{detail.wave.waveNo}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">车牌</text>
+        <text class="detail-value">{{detail.wave.plateNumber || '未派车'}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">司机</text>
+        <text class="detail-value">{{detail.wave.driverName || '未指定'}}</text>
+      </view>
+    </view>
+
+    <view class="detail-card">
+      <view class="section-title">状态时间轴</view>
+      <view wx:for="{{detail.logs}}" wx:key="id" class="timeline-row">
+        <view class="timeline-time">{{item.timeText}}</view>
+        <view class="timeline-text">{{item.fromText}} → {{item.toText}}{{item.remark ? ' · ' + item.remark : ''}}</view>
+      </view>
+      <view wx:if="{{detail.logs.length === 0}}" class="muted">暂无状态记录</view>
+    </view>
+
+    <button wx:if="{{canPay}}" class="btn btn-primary btn-block" bindtap="goPay">去支付</button>
+    <button wx:if="{{canDelete}}" class="btn btn-block" bindtap="confirmDelete"
+            disabled="{{deleting}}">{{deleting ? '删除中…' : '删除订单'}}</button>
+    <view wx:if="{{canDelete}}" class="delete-note">删除按取消处理，不物理删除；已支付会退款并回补库存。</view>
+  </view>
+</view>

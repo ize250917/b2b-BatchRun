@@ -1,0 +1,17 @@
+<view class="tabbar">
+  <view class="tab-item {{active === 'products' ? 'active' : ''}}" bindtap="goProducts">
+    <view class="tab-glyph">▦</view>
+    <view class="tab-label">商品</view>
+  </view>
+  <view class="tab-item {{active === 'cart' ? 'active' : ''}}" bindtap="goCart">
+    <view class="tab-glyph">
+      ▤
+      <text wx:if="{{cartCount > 0}}" class="tab-count">{{cartCount}}</text>
+    </view>
+    <view class="tab-label">购物车</view>
+  </view>
+  <view class="tab-item {{active === 'orders' ? 'active' : ''}}" bindtap="goOrders">
+    <view class="tab-glyph">▥</view>
+    <view class="tab-label">订单</view>
+  </view>
+</view>

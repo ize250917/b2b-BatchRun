@@ -1,0 +1,48 @@
+# =====================================================================
+# DineFlow 默认环境配置（MySQL 8）。
+# 说明：本文件是 Spring Boot 的默认配置，未指定 profile 时生效。
+#       首次运行前请先执行：
+#         mysql -u root -p < src/main/resources/mysql/create-database.sql
+#         mysql -u dineflow -p dineflow < src/main/resources/mysql/schema-mysql.sql
+#       需要演示数据时再执行：
+#         mysql -u dineflow -p dineflow < src/main/resources/mysql/seed-mysql.sql
+# =====================================================================
+
+# 服务器：HTTP 服务监听端口
+server:
+  port: 8080
+
+# Spring 框架核心配置
+spring:
+  # 数据源：MySQL 数据库连接（唯一数据源）
+  datasource:
+    # JDBC 连接串：连接本地 dineflow 库，关闭 SSL、指定时区与字符集、允许公钥检索
+    url: jdbc:mysql://localhost:3306/dineflow?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+    # 用户名：优先读取环境变量 MYSQL_USER，默认 dineflow（示例值，生产环境必须替换）
+    username: ${MYSQL_USER:dineflow}
+    # 密码：优先读取环境变量 MYSQL_PASSWORD，默认 CHANGE_ME_STRONG_PASSWORD（示例值，生产环境必须替换）
+    password: ${MYSQL_PASSWORD:CHANGE_ME_STRONG_PASSWORD}
+    # JDBC 驱动类：MySQL 驱动
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      # 建表由人工执行 mysql/schema-mysql.sql，应用启动时不自动执行
+      mode: never
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    # 开启数据库下划线字段与 Java 驼峰属性之间的自动映射
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      # 主键生成策略：auto（由数据库自增列生成）
+      id-type: auto
+
+# 应用自定义配置
+app:
+  jwt:
+    # JWT 签名密钥（示例值，生产环境必须替换为足够长的随机密钥）
+    secret: CHANGE_ME_JWT_SECRET
+    # JWT 过期时长（小时）
+    expiry-hours: 12

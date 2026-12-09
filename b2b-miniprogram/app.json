@@ -1,0 +1,20 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/products/products",
+    "pages/cart/cart",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/order-confirm/order-confirm",
+    "pages/order-pay/order-pay"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#f1eee6",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "批运 · 商户端",
+    "backgroundColor": "#f1eee6",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

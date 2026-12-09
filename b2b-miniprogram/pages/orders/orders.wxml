@@ -1,0 +1,52 @@
+<view class="page with-tabbar">
+  <view class="app-header">
+    <view class="brand">
+      <view class="brand-mark">批</view>
+      <view>
+        <view class="brand-name">批运</view>
+        <view class="brand-sub">商户端 · 我的订单</view>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="user-name">{{user ? user.displayName : '商户'}}</view>
+      <view class="logout" bindtap="logout">退出</view>
+    </view>
+  </view>
+
+  <scroll-view class="chip-scroll" scroll-x>
+    <view wx:for="{{tabs}}" wx:key="label"
+          class="chip {{activeStatus === item.status ? 'active' : ''}}"
+          data-status="{{item.status}}" bindtap="switchTab">{{item.label}}</view>
+  </scroll-view>
+
+  <view wx:if="{{loading}}" class="empty">正在查订单…</view>
+  <view wx:elif="{{orders.length === 0}}" class="empty">
+    <view>还没有订单</view>
+    <view class="empty-sub">去商品页下第一单</view>
+  </view>
+  <view wx:else>
+    <view wx:for="{{orders}}" wx:key="id" class="order-card"
+          data-id="{{item.id}}" bindtap="goDetail">
+      <view class="order-card-head">
+        <text class="order-no">{{item.orderNo}}</text>
+        <text class="order-status">{{item.statusText}}</text>
+      </view>
+      <view class="order-main">
+        <view class="order-amount">¥{{item.totalText}}</view>
+        <view class="order-meta">共 {{item.boxText}} 箱 · {{item.deliveryText}} 配送</view>
+        <view wx:if="{{item.waveNo}}" class="order-meta">批次 {{item.waveNo}} · {{item.plateNumber || '未派车'}}</view>
+        <view class="order-meta">支付：{{item.payText}}</view>
+      </view>
+      <view class="order-foot">
+        <text class="order-meta">{{item.createdText}}</text>
+        <view class="order-foot-actions">
+          <text wx:if="{{item.status === 'PENDING_PAYMENT'}}" class="order-pay"
+                data-id="{{item.id}}" catchtap="goPay">去支付</text>
+          <text class="order-link">查看详情 ›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<tab-bar active="orders" cart-count="{{cartCount}}" />

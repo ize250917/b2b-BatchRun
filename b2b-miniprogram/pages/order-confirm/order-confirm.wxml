@@ -1,0 +1,84 @@
+<view class="page with-footer">
+  <view class="app-header">
+    <view class="brand">
+      <view class="brand-mark">批</view>
+      <view>
+        <view class="brand-name">批运</view>
+        <view class="brand-sub">确认订单 · 送货到店</view>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="logout" bindtap="back">返回</view>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">收货地址</text>
+    <text class="section-action" bindtap="toggleAddressForm">{{showAddressForm ? '收起' : '新增地址'}}</text>
+  </view>
+
+  <view wx:if="{{addresses.length === 0}}" class="empty">还没有收货地址，先新增一个</view>
+  <view wx:else class="address-list">
+    <view wx:for="{{addresses}}" wx:key="id"
+          class="address-item {{addressId == item.id ? 'active' : ''}}"
+          data-id="{{item.id}}" bindtap="selectAddress">
+      <view class="address-name">
+        {{item.name || '收货地址'}}
+        <text wx:if="{{item.isDefault}}" class="tag">默认</text>
+      </view>
+      <view class="address-detail">{{item.detailAddress}}</view>
+      <view class="address-meta">{{item.contactName || ''}} {{item.phone || ''}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{showAddressForm}}" class="address-form">
+    <view class="field">
+      <view class="field-label">详细地址</view>
+      <input class="field-input" data-field="detailAddress" value="{{form.detailAddress}}"
+             bindinput="onFormInput" placeholder="例如：示范路 8 号" />
+    </view>
+    <view class="field">
+      <view class="field-label">联系人</view>
+      <input class="field-input" data-field="contactName" value="{{form.contactName}}"
+             bindinput="onFormInput" placeholder="收货人姓名" />
+    </view>
+    <view class="field">
+      <view class="field-label">电话</view>
+      <input class="field-input" type="number" data-field="phone" value="{{form.phone}}"
+             bindinput="onFormInput" placeholder="联系电话" />
+    </view>
+    <button class="btn btn-primary btn-block" bindtap="saveAddress">保存地址</button>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">配送清单</text>
+    <text class="muted">{{items.length}} 项</text>
+  </view>
+
+  <view class="order-lines">
+    <view wx:for="{{items}}" wx:key="id" class="order-line">
+      <view class="line-main">
+        <view class="product-name">{{item.productName}}</view>
+        <view class="product-meta">{{item.spec || '标准规格'}}</view>
+      </view>
+      <view class="line-side">
+        <view class="line-qty">×{{item.quantity}}</view>
+        <view class="line-amount">¥{{item.amountText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="remark-box">
+    <input class="remark-input" placeholder="备注：如易碎、下午送" value="{{remark}}"
+           bindinput="onRemarkInput" />
+  </view>
+
+  <view class="confirm-footer">
+    <view>
+      <view class="footer-label">合计</view>
+      <view class="footer-total">¥{{total}}</view>
+    </view>
+    <button class="btn btn-primary" bindtap="submit"
+            disabled="{{submitting}}">{{submitting ? '提交中…' : '提交订单'}}</button>
+  </view>
+</view>

@@ -1,0 +1,27 @@
+function saveAuth(data) {
+  wx.setStorageSync('token', data.token);
+  wx.setStorageSync('user', {
+    userId: data.userId,
+    role: data.role,
+    displayName: data.displayName,
+  });
+}
+
+function getUser() {
+  return wx.getStorageSync('user') || null;
+}
+
+function logout() {
+  wx.removeStorageSync('token');
+  wx.removeStorageSync('user');
+}
+
+function ensureLogin() {
+  if (!wx.getStorageSync('token')) {
+    wx.reLaunch({ url: '/pages/login/login' });
+    return false;
+  }
+  return true;
+}
+
+module.exports = { saveAuth, getUser, logout, ensureLogin };

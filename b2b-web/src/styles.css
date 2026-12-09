@@ -1,0 +1,89 @@
+:root {
+  --df-primary: #2563eb;
+  --df-bg: #f5f7fa;
+  --df-radius: 12px;
+  font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  color: #1f2937;
+  background: var(--df-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--df-bg);
+}
+
+.page {
+  padding: 16px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.page-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #eff6ff, #f5f7fa);
+}
+
+.login-card {
+  width: 360px;
+  padding: 28px;
+  background: #fff;
+  border-radius: var(--df-radius);
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.12);
+}
+
+.login-card h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--df-primary);
+}
+
+.login-card p {
+  margin: 0 0 20px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.full {
+  width: 100%;
+}
+
+.form-tip {
+  color: #6b7280;
+  font-size: 12px;
+  margin: 8px 0 0;
+}
+
+.stock-low {
+  color: #dc2626;
+  font-weight: 600;
+}
