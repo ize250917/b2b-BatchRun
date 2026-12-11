@@ -82,6 +82,10 @@ Page({
     wx.navigateTo({ url: '/pages/order-pay/order-pay?id=' + id });
   },
 
+  goAgent() {
+    wx.navigateTo({ url: '/pages/agent/agent' });
+  },
+
   async loadCartCount() {
     try {
       const items = await request({ url: '/api/mobile/cart' });

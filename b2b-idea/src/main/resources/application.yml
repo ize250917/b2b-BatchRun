@@ -46,3 +46,6 @@ app:
     secret: CHANGE_ME_JWT_SECRET
     # JWT 过期时长（小时）
     expiry-hours: 12
+  agent:
+    # Python 智能客服服务地址（本地开发默认 8000）
+    url: http://localhost:8000

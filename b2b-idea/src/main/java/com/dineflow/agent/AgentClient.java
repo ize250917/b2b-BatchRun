@@ -1,0 +1,64 @@
+package com.dineflow.agent;
+
+import com.dineflow.agent.dto.AgentChatRequest;
+import com.dineflow.agent.dto.AgentChatResponse;
+import com.dineflow.common.BizException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/**
+ * 文件：AgentClient.java
+ * 模块：agent（智能客服网关）
+ * 作用：Java 调用 Python 智能客服服务的 HTTP 客户端。
+ *
+ * <p>完整链路：</p>
+ * <pre>
+ * 小程序
+ *   → AgentController（8080）
+ *   → AgentClient（本类）
+ *   → Python FastAPI /chat（8000）
+ *   → LangChain / 大模型 / 工具
+ * </pre>
+ *
+ * <p>两个关键点：</p>
+ * <ol>
+ *   <li><b>必须转发 Authorization 头</b>。Python 的工具会拿这个 JWT 回调
+ *       Spring Boot 的 /api/mobile/orders/**，订单归属校验仍由 Spring Security 负责。</li>
+ *   <li><b>Python 不可用要转成 503</b>。连接拒绝、超时、Python 5xx 都捕获，
+ *       返回「客服暂时不可用」，不要让小程序看到 500 或堆栈。</li>
+ * </ol>
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AgentClient {
+
+    private final RestClient agentRestClient;
+
+    /**
+     * 调用 Python 的 /chat。
+     *
+     * @param request       聊天请求（sessionId + message）
+     * @param authorization 小程序的 Authorization 头，原样转发
+     * @return Python 返回的 reply / handoff / toolCalls
+     */
+    public AgentChatResponse chat(AgentChatRequest request, String authorization) {
+        try {
+            return agentRestClient.post()
+                    .uri("/chat")
+                    .header(HttpHeaders.AUTHORIZATION, authorization)
+                    .body(request)
+                    .retrieve()
+                    .body(AgentChatResponse.class);  //把返回的响应体自动反序列化成 AgentChatResponse 对象
+        } catch (RestClientException e) {
+            // 连接拒绝、超时、Python 返回 4xx/5xx 都会进入这里
+            log.warn("Agent 服务调用失败: {}", e.getMessage());
+            throw new BizException(HttpStatus.SERVICE_UNAVAILABLE, "客服暂时不可用");
+        }
+    }
+}

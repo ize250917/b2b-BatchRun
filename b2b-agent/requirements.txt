@@ -1,0 +1,8 @@
+# 与当前 venv 中已验证可用的版本保持一致
+fastapi
+uvicorn
+langchain-core==0.3.86
+langchain-openai==0.3.35
+pydantic==2.14.4
+requests
+python-dotenv

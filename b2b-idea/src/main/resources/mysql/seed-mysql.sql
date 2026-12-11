@@ -25,7 +25,7 @@ INSERT IGNORE INTO `employee` (`id`, `name`, `username`, `password`, `phone`, `r
 INSERT IGNORE INTO `region` (`id`, `name`, `depot_lng`, `depot_lat`, `sort`, `status`) VALUES (1,'城东',118.796900,32.060300,1,'ENABLED');
 INSERT IGNORE INTO `region` (`id`, `name`, `depot_lng`, `depot_lat`, `sort`, `status`) VALUES (2,'城西',118.758000,32.063000,2,'ENABLED');
 INSERT IGNORE INTO `region` (`id`, `name`, `depot_lng`, `depot_lat`, `sort`, `status`) VALUES (3,'城南',118.790000,31.980000,3,'ENABLED');
-INSERT IGNORE INTO `sys_config` (`id`, `config_key`, `config_value`, `description`, `built_in`, `updated_at`) VALUES (1,'cutoff_time','23:00','截单时间',1,'2026-11-16 18:21:22');
+INSERT IGNORE INTO `sys_config` (`id`, `config_key`, `config_value`, `description`, `built_in`, `updated_at`) VALUES (1,'cutoff_time','23:59','截单时间',1,'2026-11-16 18:21:22');
 INSERT IGNORE INTO `sys_config` (`id`, `config_key`, `config_value`, `description`, `built_in`, `updated_at`) VALUES (2,'depart_time','06:00','发车时间',1,'2026-11-16 18:21:22');
 INSERT IGNORE INTO `sys_config` (`id`, `config_key`, `config_value`, `description`, `built_in`, `updated_at`) VALUES (3,'order_timeout_minutes','30','待付款超时分钟数',1,'2026-11-16 18:21:22');
 INSERT IGNORE INTO `sys_config` (`id`, `config_key`, `config_value`, `description`, `built_in`, `updated_at`) VALUES (4,'algorithm_weight_distance','0.6','排线算法距离权重',1,'2026-11-16 18:21:22');
@@ -198,7 +198,7 @@ INSERT IGNORE INTO `stock_log` (`id`, `product_id`, `before_stock`, `after_stock
 INSERT IGNORE INTO `audit_log` (`id`, `operator_id`, `action`, `entity`, `target_id`, `before_value`, `after_value`, `reason`, `ip`, `created_at`) VALUES (1,1,'PRICE_UPDATE','customer_price',1,'{\"price\":60.00}','{\"price\":55.00}','客户专属价调整','127.0.0.1','2026-11-14 18:21:22');
 INSERT IGNORE INTO `audit_log` (`id`, `operator_id`, `action`, `entity`, `target_id`, `before_value`, `after_value`, `reason`, `ip`, `created_at`) VALUES (2,1,'STOCK_ADJUST','product',5,'{\"stock\":180}','{\"stock\":190}','补货入库','127.0.0.1','2026-11-14 19:21:22');
 INSERT IGNORE INTO `audit_log` (`id`, `operator_id`, `action`, `entity`, `target_id`, `before_value`, `after_value`, `reason`, `ip`, `created_at`) VALUES (3,2,'ORDER_CANCEL','orders',11,'{\"status\":\"PENDING_PAYMENT\"}','{\"status\":\"CANCELED\"}','客户取消订单','127.0.0.1','2026-11-15 18:21:22');
-INSERT IGNORE INTO `audit_log` (`id`, `operator_id`, `action`, `entity`, `target_id`, `before_value`, `after_value`, `reason`, `ip`, `created_at`) VALUES (4,1,'CONFIG_UPDATE','sys_config',1,'{\"value\":\"22:00\"}','{\"value\":\"23:00\"}','调整截单时间','127.0.0.1','2026-11-15 20:21:22');
+INSERT IGNORE INTO `audit_log` (`id`, `operator_id`, `action`, `entity`, `target_id`, `before_value`, `after_value`, `reason`, `ip`, `created_at`) VALUES (4,1,'CONFIG_UPDATE','sys_config',1,'{\"value\":\"22:00\"}','{\"value\":\"23:59\"}','调整截单时间','127.0.0.1','2026-11-15 20:21:22');
 INSERT IGNORE INTO `audit_log` (`id`, `operator_id`, `action`, `entity`, `target_id`, `before_value`, `after_value`, `reason`, `ip`, `created_at`) VALUES (5,1,'PRODUCT_BATCH','product',NULL,NULL,'{\"action\":\"STATUS\",\"value\":\"OFF_SALE\"}','批量下架临期商品','127.0.0.1','2026-11-16 10:21:22');
 
 SET FOREIGN_KEY_CHECKS = 1;

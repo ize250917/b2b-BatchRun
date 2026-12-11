@@ -10,7 +10,7 @@
 
 小商户在微信小程序下单 → 模拟支付 → 平台汇总订单 → 批量分车 → 配送 → 评价。
 
-当前只做**传统后端业务**，分单算法、路径规划、装箱策略先不做；传统后端闭环后再做**智能客服**。
+传统后端业务和智能客服基础版已完成；分单算法、路径规划、3D 装箱和 RAG 知识库后续再做。
 
 ---
 
@@ -24,7 +24,7 @@
 | **2** | **小程序订单** | 我的订单、详情、删除、按单号查询、改派 | ✅ |
 | **3** | **评价** | 商户对完成订单评价、管理端评价列表/汇总 | 🚧 |
 | **4** | **Redis** | 订单状态、评价汇总缓存 | ⏸ 传统后端收尾 |
-| **5** | **智能客服** | Java 网关 + Python/LangChain + 小程序聊天页 | 🚧 |
+| **5** | **智能客服** | Java 网关 + Python/LangChain + 小程序聊天页 | ✅ 基础客服；RAG 待加 |
 | **6** | **分单/路线** | K-Means、当量装车、波次、地图 | ⏸ 暂缓 |
 
 **第 1 步管理端订单的后端接口和页面已完成；下一步小程序订单。**
@@ -78,7 +78,7 @@ cd F:/idea-project/b2b-take/b2b-idea
 mvn test
 ```
 
-当前 130 个测试全绿。测试数据由 `src/test/java/com/dineflow/seed/DataSeeder.java` 在空库时写入。
+当前 132 个测试全绿。测试数据由 `src/test/java/com/dineflow/seed/DataSeeder.java` 在空库时写入。
 
 ### 2.4 演示账号
 
@@ -460,7 +460,7 @@ Python FastAPI + LangChain（8000）
 - 大模型 Key 只放 Python `.env`。
 - Python 服务只被 Java 调，不对外暴露。
 
-### 8.2 Java 网关
+### 8.2 Java 网关 ✅
 
 **接口**：`POST /api/agent/chat`
 
@@ -471,32 +471,42 @@ Python FastAPI + LangChain（8000）
 **代码位置**：
 - `agent/AgentController`
 - `agent/AgentClient`（`RestClient` 调 Python，转发 JWT）
+- `agent/AgentConfig`（Python 服务地址 + 超时）
 - `agent/dto/AgentChatRequest`、`AgentChatResponse`
 - 配置：`app.agent.url = http://localhost:8000`
+- 测试：`AgentControllerTest`（2 个）
 
 Python 挂了返回 `503`，消息「客服暂时不可用」。
 
-### 8.3 Python + LangChain
+### 8.3 Python + LangChain ✅
 
-**代码位置**（独立项目）：`b2b-agent/`
+**代码位置**：`b2b-agent/`
 
-- `main.py`：FastAPI `/chat`
-- `tools.py`：`query_order`、`reassign_order`，用 `requests` 调 Java
-- `rag.py`：知识库切片、向量化、检索（后加）
-- `.env`：`DEEPSEEK_API_KEY` / `JAVA_BASE`
+- `main.py`：FastAPI `/chat` + 手动 LangChain 工具循环 + `query_order` / `reassign_order`
+- `requirements.txt`：固定已验证可用的依赖版本
+- `.env`：`LLM_API_KEY` / `LLM_MODEL` / `LLM_BASE_URL` / `JAVA_BASE`
+
+> 没有使用 `langchain.agents.AgentExecutor`：Python 3.14 + langchain 0.3.x 的旧 `Chain` 在 import 时会报错；手动工具循环只依赖 `langchain-core` + `langchain-openai`，行为等价。
 
 启动：
 
 ```bash
+cd b2b-agent
+.venv\Scripts\activate
+python main.py
+# 或
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-### 8.4 小程序聊天页
+> 已联调通过：退款转人工、`query_order`、`reassign_order`；改派后 `status=PENDING_ASSIGN`、`wave_id=NULL`。
+
+### 8.4 小程序聊天页 ✅
 
 - 页面：`b2b-miniprogram/pages/agent/agent`
-- 入口：商品页浮动按钮
+- 入口：商品页 / 订单页右下角「客服」浮动按钮
 - 调 `POST /api/agent/chat`
 - `handoff=true` 显示「已转人工」
+- 代码：`pages/agent/agent.js`、`.wxml`、`.json`
 
 ---
 
@@ -531,7 +541,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 |---|---|
 | `delivery_review` 表 | 🚧 评价模块前加 |
 | `vehicle.equivalent_capacity` | ⏸ 分单前加 |
-| `seed-mysql.sql` 的 `cutoff_time` | 目前 `23:00`，建议改 `23:59` |
+| `seed-mysql.sql` 的 `cutoff_time` | ✅ 已改为 `23:59` |
 | 新状态种子订单 | 建议补几条 `PENDING_ASSIGN` / `ASSIGNED` |
 
 ---
@@ -562,7 +572,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 
 下一步：
 
-1. 🚧 Java Agent 网关 `POST /api/agent/chat`
-2. 🚧 Python FastAPI + LangChain `/chat`
-3. 🚧 小程序客服聊天页
-4. 🚧 评价 / Redis / 当量字段 / 分单（可后置）
+1. ✅ Java Agent 网关 `POST /api/agent/chat`
+2. ✅ Python FastAPI + LangChain `/chat`
+3. ✅ 小程序客服聊天页
+4. 🚧 RAG 知识库 / 评价 / Redis / 当量字段 / 分单（可后置）

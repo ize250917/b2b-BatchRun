@@ -901,3 +901,92 @@ button::after {
   color: var(--muted);
   text-align: center;
 }
+
+/* --------------------------------------------------------------- chat */
+.chat-page {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.chat-list {
+  height: calc(100vh - 260rpx);
+  padding: 0 28rpx 20rpx;
+  box-sizing: border-box;
+}
+
+.msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 18rpx;
+}
+
+.msg.user {
+  align-items: flex-end;
+}
+
+.bubble {
+  max-width: 78%;
+  padding: 16rpx 20rpx;
+  border: 2rpx solid var(--ink);
+  border-radius: 4rpx;
+  background: var(--panel);
+  font-size: 26rpx;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.msg.user .bubble {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: #fffdf8;
+}
+
+.handoff {
+  margin-top: 6rpx;
+  font-size: 20rpx;
+  color: var(--danger);
+}
+
+.chat-input-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 3rpx solid var(--ink);
+  background: var(--panel);
+}
+
+.chat-input {
+  flex: 1;
+  height: 76rpx;
+  margin-right: 14rpx;
+  padding: 0 18rpx;
+  border: 2rpx solid var(--ink);
+  border-radius: 4rpx;
+  background: var(--paper);
+  font-size: 26rpx;
+}
+
+.agent-fab {
+  position: fixed;
+  right: 28rpx;
+  bottom: 150rpx;
+  z-index: 40;
+  width: 96rpx;
+  height: 96rpx;
+  border: 3rpx solid var(--ink);
+  border-radius: 50%;
+  background: var(--signal);
+  color: #fffdf8;
+  font-size: 24rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 4rpx 4rpx 0 rgba(28, 29, 26, 0.2);
+}

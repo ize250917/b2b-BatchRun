@@ -1,0 +1,35 @@
+<view class="chat-page">
+  <view class="app-header">
+    <view class="brand">
+      <view class="brand-mark">批</view>
+      <view>
+        <view class="brand-name">批运</view>
+        <view class="brand-sub">商户端 · 在线客服</view>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="logout" bindtap="back">返回</view>
+    </view>
+  </view>
+
+  <scroll-view class="chat-list" scroll-y scroll-into-view="{{scrollIntoView}}">
+    <view wx:if="{{messages.length === 0}}" class="empty">
+      <view>你好，我是批运客服。</view>
+      <view class="empty-sub">可以问我订单进度，或说“这单送不了”申请改派。</view>
+    </view>
+
+    <view wx:for="{{messages}}" wx:key="index" id="msg-{{index}}"
+          class="msg {{item.role}}">
+      <view class="bubble">{{item.text}}</view>
+      <view wx:if="{{item.handoff}}" class="handoff">已转人工客服</view>
+    </view>
+  </scroll-view>
+
+  <view class="chat-input-bar">
+    <input class="chat-input" value="{{input}}" bindinput="onInput"
+           placeholder="输入问题，例如：我的订单到哪了"
+           confirm-type="send" bindconfirm="send" />
+    <button class="btn btn-primary btn-sm" bindtap="send"
+            disabled="{{sending}}">{{sending ? '发送中…' : '发送'}}</button>
+  </view>
+</view>

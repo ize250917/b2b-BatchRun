@@ -5,6 +5,7 @@
     "pages/cart/cart",
     "pages/orders/orders",
     "pages/order-detail/order-detail",
+    "pages/agent/agent",
     "pages/order-confirm/order-confirm",
     "pages/order-pay/order-pay"
   ],

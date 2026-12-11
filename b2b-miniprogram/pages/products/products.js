@@ -89,6 +89,10 @@ Page({
     }
   },
 
+  goAgent() {
+    wx.navigateTo({ url: '/pages/agent/agent' });
+  },
+
   logout() {
     logout();
     wx.reLaunch({ url: '/pages/login/login' });

@@ -50,3 +50,5 @@
 </view>
 
 <tab-bar active="orders" cart-count="{{cartCount}}" />
+
+<view class="agent-fab" bindtap="goAgent">客服</view>
