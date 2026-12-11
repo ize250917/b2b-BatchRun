@@ -16,7 +16,8 @@ spring:
     # 默认使用独立测试库 dineflow_test；可用 TEST_DB_URL 覆盖
     url: ${TEST_DB_URL:jdbc:mysql://localhost:3306/dineflow_test?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true}
     username: ${MYSQL_USER:dineflow}
-    password: ${MYSQL_PASSWORD:CHANGE_ME_STRONG_PASSWORD}
+    # 测试库密码：通过 MYSQL_PASSWORD 环境变量注入
+    password: ${MYSQL_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
   sql:
     init:
@@ -25,6 +26,9 @@ spring:
 
 # 应用自定义配置
 app:
+  jwt:
+    # 仅测试使用，不是生产密钥；生产环境通过 JWT_SECRET 注入
+    secret: ${JWT_SECRET:test-only-secret-change-me-32chars}
   seed:
     # 空库时自动写入标准种子数据（与 DataSeeder 代码一致），供测试使用
     enabled: true

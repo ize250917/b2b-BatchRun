@@ -68,10 +68,26 @@ Java 21 · Spring Boot 3.5 · Spring Security + JWT · MyBatis-Plus · MySQL 8 �
 
 ### 2.2 启动后端
 
+先设置环境变量（**不要写进代码/仓库**）：
+
+```bash
+# Git Bash
+export MYSQL_PASSWORD='你的数据库密码'
+export JWT_SECRET="$(openssl rand -base64 48)"
+```
+
+```powershell
+# PowerShell
+$env:MYSQL_PASSWORD="你的数据库密码"
+$env:JWT_SECRET="$(openssl rand -base64 48)"
+```
+
+IDEA：Run → Edit Configurations → Environment variables，填入上面两个变量。
+
 ```bash
 cd F:/idea-project/b2b-take/b2b-idea
 
-# 首次：建库 + 建账号
+# 首次：建库 + 建账号（先把 create-database.sql 里的 CHANGE_ME_STRONG_PASSWORD 改成你的密码）
 mysql -u root -p < src/main/resources/mysql/create-database.sql
 
 # 首次：建表
@@ -80,9 +96,14 @@ mysql -u dineflow -p dineflow < src/main/resources/mysql/schema-mysql.sql
 # 需要演示数据时
 mysql -u dineflow -p dineflow < src/main/resources/mysql/seed-mysql.sql
 
-# 启动
+# 启动（需要 MYSQL_PASSWORD / JWT_SECRET）
 mvn spring-boot:run
 ```
+
+> 已有 `dineflow` 用户时，`CREATE USER IF NOT EXISTS` 不会改密码；需要时执行：
+> ```sql
+> ALTER USER 'dineflow'@'localhost' IDENTIFIED BY '你的新密码';
+> ```
 
 - 后端：`http://localhost:8080`
 - 健康检查：`GET /api/health`
@@ -97,9 +118,9 @@ mvn spring-boot:run
 mysql -u root -p < src/main/resources/mysql/create-test-database.sql
 mysql -u dineflow -p dineflow_test < src/main/resources/mysql/schema-mysql.sql
 
-# 跑测试
+# 跑测试（设置测试库密码；测试 JWT 有专用兜底）
 cd F:/idea-project/b2b-take/b2b-idea
-mvn test
+MYSQL_PASSWORD='你的测试库密码' mvn test
 ```
 
 当前 132 个测试全绿。测试数据由 `src/test/java/com/dineflow/seed/DataSeeder.java` 在空库时写入。

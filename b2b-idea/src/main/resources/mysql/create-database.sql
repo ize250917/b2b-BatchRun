@@ -8,8 +8,12 @@
 -- 创建 dineflow 数据库（若不存在），使用 utf8mb4 字符集与 unicode 排序规则以支持中文
 CREATE DATABASE IF NOT EXISTS dineflow CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- 创建应用专用账号 dineflow（仅允许本地连接）；密码为示例值，生产环境必须替换
+-- 创建应用专用账号 dineflow（仅允许本地连接）
+-- 执行前把 CHANGE_ME_STRONG_PASSWORD 改成你的密码，并同步设置 MYSQL_PASSWORD 环境变量
 CREATE USER IF NOT EXISTS 'dineflow'@'localhost' IDENTIFIED BY 'CHANGE_ME_STRONG_PASSWORD';
+
+-- 如果用户已存在，CREATE USER IF NOT EXISTS 不会改密码；需要时执行：
+-- ALTER USER 'dineflow'@'localhost' IDENTIFIED BY '你的新密码';
 
 -- 授予 dineflow 账号对 dineflow 库的全部权限
 GRANT ALL PRIVILEGES ON dineflow.* TO 'dineflow'@'localhost';
