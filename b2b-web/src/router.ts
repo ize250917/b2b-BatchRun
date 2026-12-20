@@ -15,6 +15,7 @@ const router = createRouter({
       children: [
         { path: '', redirect: '/tasks' },
         { path: 'tasks', component: () => import('./views/TasksView.vue'), meta: { title: '订单管理' } },
+        { path: 'reviews', component: () => import('./views/ReviewsView.vue'), meta: { title: '评价管理' } },
         { path: 'customers', component: () => import('./views/CustomersView.vue'), meta: { title: '客户管理' } },
         { path: 'products', component: () => import('./views/ProductsView.vue'), meta: { title: '商品管理' } },
         { path: 'employees', component: () => import('./views/EmployeesView.vue'), meta: { title: '员工管理' } },

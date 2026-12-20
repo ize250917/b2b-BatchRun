@@ -16,6 +16,7 @@ import com.dineflow.order.dto.TaskDetailResponse;
 import com.dineflow.order.dto.TaskItemResponse;
 import com.dineflow.order.dto.TaskQuery;
 import com.dineflow.order.dto.TaskResponse;
+import com.dineflow.order.dto.TaskReviewResponse;
 import com.dineflow.order.dto.TaskStatusLogResponse;
 import com.dineflow.order.dto.TaskWaveResponse;
 import com.dineflow.order.entity.Order;
@@ -24,6 +25,8 @@ import com.dineflow.order.entity.OrderStatusLog;
 import com.dineflow.order.mapper.OrderItemMapper;
 import com.dineflow.order.mapper.OrderMapper;
 import com.dineflow.order.mapper.OrderStatusLogMapper;
+import com.dineflow.review.entity.DeliveryReview;
+import com.dineflow.review.mapper.DeliveryReviewMapper;
 import com.dineflow.system.entity.Employee;
 import com.dineflow.system.mapper.EmployeeMapper;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +56,7 @@ public class OrderQueryService {
     private final DeliveryWaveMapper waveMapper;
     private final VehicleMapper vehicleMapper;
     private final EmployeeMapper employeeMapper;
+    private final DeliveryReviewMapper reviewMapper;
 
     /**
      * 订单列表。
@@ -163,6 +167,9 @@ public class OrderQueryService {
                         .orderByAsc(OrderStatusLog::getCreatedAt)
                         .orderByAsc(OrderStatusLog::getId));
 
+        DeliveryReview review = reviewMapper.selectOne(new LambdaQueryWrapper<DeliveryReview>()
+                .eq(DeliveryReview::getOrderId, id));
+
         Map<Long, Vehicle> vehicles = vehicle == null
                 ? Map.of() : Map.of(vehicle.getId(), vehicle);
 
@@ -172,7 +179,8 @@ public class OrderQueryService {
                         wave, vehicles),
                 items.stream().map(this::toItemResponse).toList(),
                 logs.stream().map(this::toLogResponse).toList(),
-                toWaveResponse(wave, vehicle, driver));
+                toWaveResponse(wave, vehicle, driver),
+                toReviewResponse(review));
     }
 
     // ------------------------------------------------------------ 组装
@@ -282,6 +290,18 @@ public class OrderQueryService {
                 wave.getOrderCount(),
                 wave.getLoadingRate(),
                 wave.getCreatedAt());
+    }
+
+    private TaskReviewResponse toReviewResponse(DeliveryReview review) {
+        if (review == null) {
+            return null;
+        }
+        return new TaskReviewResponse(
+                review.getId(),
+                review.getRating(),
+                review.getContent(),
+                review.getTags(),
+                review.getCreatedAt());
     }
 
     // ------------------------------------------------------------ 批量查询

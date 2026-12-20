@@ -460,6 +460,21 @@ onMounted(load)
               <el-descriptions-item label="订单数">{{ detail.wave.orderCount ?? 0 }}</el-descriptions-item>
             </el-descriptions>
           </div>
+
+          <div v-if="detail.review" class="detail-section">
+            <h4>评价</h4>
+            <el-descriptions :column="3" border>
+              <el-descriptions-item label="评分">
+                <el-rate :model-value="detail.review.rating" disabled />
+                <span class="muted">{{ detail.review.rating }} 星</span>
+              </el-descriptions-item>
+              <el-descriptions-item label="评价时间">{{ datetime(detail.review.createdAt) }}</el-descriptions-item>
+              <el-descriptions-item label="标签">{{ detail.review.tags || '-' }}</el-descriptions-item>
+              <el-descriptions-item label="评价内容" :span="3">
+                {{ detail.review.content || '（无文字评价）' }}
+              </el-descriptions-item>
+            </el-descriptions>
+          </div>
         </template>
         <div v-else-if="!detailLoading" class="muted">加载失败或订单不存在</div>
       </div>

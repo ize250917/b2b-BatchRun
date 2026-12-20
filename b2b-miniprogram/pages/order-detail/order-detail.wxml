@@ -84,6 +84,26 @@
       </view>
     </view>
 
+    <view wx:if="{{detail.review}}" class="detail-card">
+      <view class="section-title">我的评价</view>
+      <view class="detail-row">
+        <text class="detail-label">评分</text>
+        <text class="detail-value stars-text">{{detail.review.stars}}（{{detail.review.rating}} 星）</text>
+      </view>
+      <view wx:if="{{detail.review.tags}}" class="detail-row">
+        <text class="detail-label">标签</text>
+        <text class="detail-value">{{detail.review.tags}}</text>
+      </view>
+      <view wx:if="{{detail.review.content}}" class="detail-row">
+        <text class="detail-label">内容</text>
+        <text class="detail-value">{{detail.review.content}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">评价时间</text>
+        <text class="detail-value">{{detail.review.timeText}}</text>
+      </view>
+    </view>
+
     <view class="detail-card">
       <view class="section-title">状态时间轴</view>
       <view wx:for="{{detail.logs}}" wx:key="id" class="timeline-row">
@@ -93,6 +113,7 @@
       <view wx:if="{{detail.logs.length === 0}}" class="muted">暂无状态记录</view>
     </view>
 
+    <button wx:if="{{canReview}}" class="btn btn-primary btn-block" bindtap="goReview">去评价</button>
     <button wx:if="{{canPay}}" class="btn btn-primary btn-block" bindtap="goPay">去支付</button>
     <button wx:if="{{canDelete}}" class="btn btn-block" bindtap="confirmDelete"
             disabled="{{deleting}}">{{deleting ? '删除中…' : '删除订单'}}</button>

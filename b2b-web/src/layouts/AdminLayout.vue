@@ -10,6 +10,7 @@ const router = useRouter()
 const menus = computed(() =>
   [
     { path: '/tasks', label: '订单管理' },
+    { path: '/reviews', label: '评价管理' },
     { path: '/customers', label: '客户管理' },
     { path: '/products', label: '商品管理' },
     { path: '/employees', label: '员工管理', owner: true },

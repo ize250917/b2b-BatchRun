@@ -990,3 +990,64 @@ button::after {
   justify-content: center;
   box-shadow: 4rpx 4rpx 0 rgba(28, 29, 26, 0.2);
 }
+
+/* --------------------------------------------------------------- review */
+.stars-text {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.star-row {
+  display: flex;
+  align-items: center;
+  padding: 8rpx 0;
+}
+
+.star {
+  margin-right: 12rpx;
+  font-size: 60rpx;
+  line-height: 1;
+  color: var(--line);
+}
+
+.star.active {
+  color: var(--amber);
+}
+
+.star-text {
+  margin-left: 12rpx;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.review-tag {
+  margin: 0 14rpx 14rpx 0;
+  padding: 12rpx 26rpx;
+  border: 2rpx solid var(--ink);
+  border-radius: 40rpx;
+  background: var(--panel);
+  font-size: 24rpx;
+}
+
+.review-tag.active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: #fffdf8;
+}
+
+.review-textarea {
+  width: 100%;
+  height: 200rpx;
+  padding: 16rpx;
+  border: 2rpx solid var(--line);
+  border-radius: 4rpx;
+  background: var(--paper);
+  font-size: 26rpx;
+  line-height: 1.6;
+}

@@ -72,11 +72,43 @@ export interface TaskWave {
   createdAt?: string
 }
 
+export interface TaskReview {
+  id: number
+  rating: number
+  content?: string
+  tags?: string
+  createdAt?: string
+}
+
 export interface TaskDetail {
   task: TaskRow
   items: TaskItem[]
   statusLogs: TaskStatusLog[]
   wave?: TaskWave | null
+  review?: TaskReview | null
+}
+
+export interface ReviewRow {
+  id: number
+  orderId: number
+  orderNo?: string
+  customerId?: number
+  customerName?: string
+  vehicleId?: number
+  plateNumber?: string
+  driverId?: number
+  driverName?: string
+  rating: number
+  content?: string
+  tags?: string
+  createdAt?: string
+}
+
+export interface ReviewSummary {
+  vehicleId?: number | null
+  totalCount: number
+  averageRating: number
+  distribution: Record<string, number>
 }
 
 export interface Customer {

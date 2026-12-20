@@ -29,6 +29,7 @@ Page({
     loading: false,
     canPay: false,
     canDelete: false,
+    canReview: false,
     deleting: false,
   },
 
@@ -65,6 +66,16 @@ Page({
         ? `${timeText(task.appointmentStart) || '-'} ~ ${timeText(task.appointmentEnd) || '-'}`
         : '未指定';
 
+      const reviewData = data.review || null;
+      const rating = reviewData ? Number(reviewData.rating || 0) : 0;
+      const review = reviewData ? {
+        rating,
+        stars: '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating)),
+        content: reviewData.content || '',
+        tags: reviewData.tags || '',
+        timeText: timeText(reviewData.createdAt),
+      } : null;
+
       this.setData({
         detail: {
           task: Object.assign({}, task, {
@@ -77,9 +88,11 @@ Page({
           items,
           logs,
           wave: data.wave || null,
+          review,
         },
         canPay: task.status === 'PENDING_PAYMENT',
         canDelete: ['PENDING_PAYMENT', 'PENDING_ASSIGN'].includes(task.status),
+        canReview: task.status === 'COMPLETED' && !reviewData,
       });
     } catch (e) {
       wx.showToast({ title: e.message, icon: 'none' });
@@ -90,6 +103,10 @@ Page({
 
   goPay() {
     wx.navigateTo({ url: '/pages/order-pay/order-pay?id=' + this.data.id });
+  },
+
+  goReview() {
+    wx.navigateTo({ url: '/pages/review/review?id=' + this.data.id });
   },
 
   confirmDelete() {
