@@ -12,6 +12,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+b2b-idea/config/
 
 # Build
 target/

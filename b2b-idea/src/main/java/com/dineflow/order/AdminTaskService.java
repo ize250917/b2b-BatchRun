@@ -3,6 +3,7 @@ package com.dineflow.order;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.dineflow.common.BizException;
+import com.dineflow.common.cache.CacheService;
 import com.dineflow.common.enums.EmployeeRole;
 import com.dineflow.common.enums.OrderStatus;
 import com.dineflow.common.enums.PayStatus;
@@ -57,6 +58,8 @@ public class AdminTaskService {
     private final EmployeeMapper employeeMapper;
     private final ProductMapper productMapper;
     private final OrderQueryService orderQueryService;
+    /** 缓存服务：订单状态变化后删除订单详情缓存 */
+    private final CacheService cacheService;
 
     /**
      * 状态流转（更新订单状态、记录状态日志）
@@ -110,6 +113,8 @@ public class AdminTaskService {
         }
         writeLog(order.getId(), from, to, operatorId, reason);
 
+        // 状态已变更：删除订单详情缓存，随后 detail() 会重新写入最新数据
+        cacheService.delete(CacheService.orderDetailKey(id));
         return orderQueryService.detail(id);
     }
 
@@ -189,6 +194,8 @@ public class AdminTaskService {
         orderMapper.updateById(order);
         writeLog(order.getId(), from, OrderStatus.ASSIGNED, operatorId, "手工分车");
 
+        // 分车后订单状态/批次已变化：删除订单详情缓存，随后重新写入最新数据
+        cacheService.delete(CacheService.orderDetailKey(id));
         return orderQueryService.detail(id);
     }
 

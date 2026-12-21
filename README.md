@@ -2,7 +2,7 @@
 
 > 给小型同城配送服务商做批量派单：商户小程序下单，平台夜间自动汇总，按「当量 + 地理聚类」分车，司机按路线配送，商户评价，AI 客服全程可查可改。
 >
-> ⚠️ 以上是产品完整形态。当前实际进度以第 1 节为准：**评价已完成；Redis、自动分单/路线、RAG 尚未开发**。
+> ⚠️ 以上是产品完整形态。当前实际进度以第 1 节为准：**评价、Redis 已完成；自动分单/路线、RAG 尚未开发**。
 
 ## 0. 项目简介
 
@@ -23,7 +23,7 @@
 | 管理端 | 商户、商品、库存、区域、车辆、订单列表/详情、状态流转、手工分车、评价管理、系统设置/审计 | ✅ 已完成（含评价管理）；批次/路线页未做 |
 | 智能调度 | 当量系数、车辆当量上限、K-Means 地理聚类、按预约时间贪心装车、23:59 定时汇总、地图路线展示 | ❌ 未开始（暂缓） |
 | AI 客服 | 按订单号查实时状态、异常改派、关键词转人工 | ✅ 基础版；RAG、多轮会话未做 |
-| 评价与缓存 | 商户对完成订单评价、评价汇总、订单状态/评价热点 Redis 缓存 | 评价 ✅ 已完成；Redis ❌ 未开始 |
+| 评价与缓存 | 商户对完成订单评价、评价汇总、订单状态/评价热点 Redis 缓存 | ✅ 已完成 |
 | 基础设施 | JWT 登录与角色权限、MySQL 事务、统一响应/异常/审计 | ✅ 已完成 |
 
 ### 设计取舍
@@ -49,11 +49,11 @@ Java 21 · Spring Boot 3.5 · Spring Security + JWT · MyBatis-Plus · MySQL 8 �
 | **1** | **管理端订单** | 订单列表、详情、状态流转、手工分车 | ✅ 后端 + 页面完成 |
 | **2** | **小程序订单** | 我的订单、详情、删除、按单号查询、改派 | ✅ 后端 + 小程序页面 |
 | **3** | **评价** | 商户对完成订单评价、管理端评价列表/汇总 | ✅ 后端 + 管理端页面 + 小程序评价页 |
-| **4** | **Redis** | 订单状态、评价汇总缓存 | ❌ 未开始（待办见第 7 节） |
+| **4** | **Redis** | 订单详情（状态）、评价汇总缓存 | ✅ 后端完成（含降级与测试） |
 | **5** | **智能客服** | Java 网关 + Python/LangChain + 小程序聊天页 | ✅ 基础版；多轮会话/RAG 未做（见 8.5） |
 | **6** | **分单/路线** | K-Means、当量装车、波次、地图 | ⏸ 暂缓（待办见第 9 节） |
 
-**当前：基础底座、管理端/小程序订单、评价、智能客服基础版已完成；下一步做 Redis；分单/路线、RAG 按后续计划推进。**
+**当前：基础底座、管理端/小程序订单、评价、Redis 缓存、智能客服基础版已完成；下一步做智能客服增强；当量字段、分单/路线、RAG 按后续计划推进。**
 
 ---
 
@@ -481,19 +481,20 @@ MYSQL_PASSWORD='你的测试库密码' mvn test
 
 ---
 
-## 7. Redis 缓存 ❌ 未开始
+## 7. Redis 缓存 ✅
 
-**当前状态**：`pom.xml` 没有 Redis 依赖，代码里没有缓存层。
-**前置**：等评价模块完成后再做（需要缓存评价汇总）。
-**影响范围**：只改后端 `b2b-idea`；**管理端和小程序端不需要任何改动**（接口路径和返回结构不变）。
+**当前状态**：已完成（后端 `b2b-idea`，管理端和小程序端无需改动，接口路径与返回结构不变）。
+**策略**：Cache-Aside 旁路缓存；读：先查 Redis，未命中查库并回写；写：先更新 MySQL，再删除缓存（不使用分布式锁/乐观锁/悲观锁，靠 TTL 兜底）。
+**防穿透**：订单不存在时写入空值标记 `__NULL__`，短 TTL 60 秒，期间同一 id 直接 404，不查库。
 
-### 7.1 需要开发什么（仅后端）
+### 7.1 实现内容
 
-- [ ] `pom.xml` 加 `spring-boot-starter-data-redis`；`application.yml` 加 Redis 连接配置（地址/端口/密码，密码走环境变量）。
-- [ ] 新增 `common/cache/CacheService.java`：封装 get / set / delete；Redis 不可用时捕获异常并降级查库，不能返回 500。
-- [ ] 缓存订单状态：key `task:status:{orderId}`；在所有状态变更完成后删除——`AdminTaskService`（改状态 / 手工分车）、`MobilePaymentService`（支付）、`MobileOrderService`（取消 / 改派）。
-- [ ] 缓存评价汇总：key `review:summary:vehicle:{vehicleId}`；`GET /api/admin/reviews/summary` 先读缓存，新增评价后删除对应 key。
-- [ ] 测试：缓存命中、状态变更后失效、Redis 不可用时降级正常返回。
+- [x] `pom.xml` 加 `spring-boot-starter-data-redis`；`application.yml` 加 `spring.data.redis`（host/port/password/超时，均可用 `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASSWORD` 覆盖）和 `app.cache.enabled` 开关。
+- [x] `common/cache/CacheService.java`：封装 `get`（返回命中/空值/未命中）、`set`、`setNull`、`delete`；Redis 连不上、超时、序列化异常全部捕获并降级查库，不抛 500。
+- [x] 订单详情缓存：key `task:status:{orderId}`，值 `TaskDetailResponse` JSON，TTL 10 分钟；读入口 `OrderQueryService.detail()`（管理端详情、小程序详情、智能客服 `query_order` 共用）；不存在时缓存空值 60 秒。
+- [x] 订单缓存失效点：`AdminTaskService.updateStatus`、`AdminTaskService.assign`、`MobilePaymentService.pay`、`MobileOrderService.cancel`、`MobileOrderService.reassign`，以及 `ReviewService.create`（评价会改变详情中的 `review` 字段）。
+- [x] 评价汇总缓存：key `review:summary:vehicle:{vehicleId}`，不传车辆用 `review:summary:vehicle:all`，TTL 10 分钟；读入口 `ReviewService.summary()`；新增评价时删除对应车辆 key 和 `all` key。
+- [x] 测试：`RedisCacheTest`（5 个：详情命中与改状态失效、取消失效、新增评价同时失效详情与两处汇总、汇总命中缓存、不存在订单空值短 TTL）与 `RedisFallbackTest`（2 个：Redis 不可用时详情/汇总降级查库仍返回 200）。普通测试关闭缓存（`application-test.yml` 的 `app.cache.enabled=false`，缓存测试使用 database 15），避免回滚测试间串缓存。
 
 ---
 
@@ -630,6 +631,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 | `delivery_review` 表 | ✅ 已创建（含表/字段注释、`order_id` 唯一、`rating` CHECK），后端接口和页面已完成 |
 | `vehicle.equivalent_capacity` | ❌ 未加（分单前加） |
 | 全部表/字段的 SQL 注释 | ✅ 已补（23 张表 / 235 个字段），`dineflow` 和 `dineflow_test` 已执行 |
+| Redis 缓存 | ✅ 已完成（订单详情 `task:status:{orderId}`、评价汇总 `review:summary:vehicle:{vehicleId}`，带空值防穿透与降级） |
 | `seed-mysql.sql` 的 `cutoff_time` | ✅ 已改为 `23:59` |
 | 新状态种子订单 | 建议补几条 `PENDING_ASSIGN` / `ASSIGNED` |
 
@@ -662,10 +664,10 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 - ✅ Java Agent 网关、Python FastAPI + LangChain `/chat`、小程序客服聊天页
 - ✅ 全部 23 张表 / 235 个字段补充 SQL 注释（已应用到 `dineflow`、`dineflow_test`）；评价表 `delivery_review` 已创建
 - ✅ **评价模块**：后端 `review` 包 + 3 个接口 + 订单详情评价信息 + `ReviewTest`（18 个）；管理端 `ReviewsView.vue`；小程序 `pages/review` 评价页与订单详情入口（见第 6 节）
+- ✅ **Redis 缓存**：`CacheService` + 订单详情/评价汇总缓存 + 空值防穿透 + 降级 + `RedisCacheTest`（5 个）/`RedisFallbackTest`（2 个）（见第 7 节）
 
 待开发（按建议顺序）：
 
-1. ❌ **Redis**：订单状态缓存 + 评价汇总缓存，仅后端改动（见第 7 节）
-2. ❌ **智能客服增强**：多轮会话、RAG、转人工落库、Java-Python 鉴权（见 8.5）
-3. ❌ **当量字段管理端**：商品当量系数录入、车辆当量上限（见第 9 节）
-4. ⏸ **分单/路线**：K-Means、23:59 定时汇总、高德路线（见第 9 节）
+1. ❌ **智能客服增强**：多轮会话、RAG、转人工落库、Java-Python 鉴权（见 8.5）
+2. ❌ **当量字段管理端**：商品当量系数录入、车辆当量上限（见第 9 节）
+3. ⏸ **分单/路线**：K-Means、23:59 定时汇总、高德路线（见第 9 节）

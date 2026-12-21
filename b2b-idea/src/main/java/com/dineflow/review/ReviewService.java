@@ -15,6 +15,7 @@ package com.dineflow.review;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.dineflow.common.BizException;
+import com.dineflow.common.cache.CacheService;
 import com.dineflow.common.PageQuery;
 import com.dineflow.common.PageResult;
 import com.dineflow.common.enums.OrderStatus;
@@ -61,6 +62,8 @@ public class ReviewService {
     private final CustomerMapper customerMapper;
     private final VehicleMapper vehicleMapper;
     private final EmployeeMapper employeeMapper;
+    /** 缓存服务：评价汇总读缓存、新增评价后删除详情与汇总缓存 */
+    private final CacheService cacheService;
 
     /**
      * 小程序提交评价。
@@ -119,6 +122,14 @@ public class ReviewService {
         } catch (DuplicateKeyException e) {
             // 并发重复提交时，order_id 唯一约束兜底
             throw new BizException(HttpStatus.CONFLICT, "订单已评价");
+        }
+
+        // 评价会改变订单详情（review 字段）与评价汇总：
+        // 删除订单详情缓存、全部车辆汇总缓存和该车辆汇总缓存
+        cacheService.delete(CacheService.orderDetailKey(orderId));
+        cacheService.delete(CacheService.reviewSummaryKey(null));
+        if (review.getVehicleId() != null) {
+            cacheService.delete(CacheService.reviewSummaryKey(review.getVehicleId()));
         }
 
         return toResponse(review, order,
@@ -181,6 +192,15 @@ public class ReviewService {
      */
     @Transactional(readOnly = true)
     public ReviewSummaryResponse summary(Long vehicleId) {
+        // 先读 Redis 缓存（key: review:summary:vehicle:{vehicleId} 或 all），命中直接返回；
+        // Redis 不可用时 get 返回未命中，自动降级查库
+        String cacheKey = CacheService.reviewSummaryKey(vehicleId);
+        CacheService.CacheResult<ReviewSummaryResponse> cached =
+                cacheService.get(cacheKey, ReviewSummaryResponse.class);
+        if (cached.hit() && cached.value() != null) {
+            return cached.value();
+        }
+
         LambdaQueryWrapper<DeliveryReview> wrapper = new LambdaQueryWrapper<>();
         if (vehicleId != null) {
             wrapper.eq(DeliveryReview::getVehicleId, vehicleId);
@@ -205,7 +225,10 @@ public class ReviewService {
         BigDecimal average = total == 0
                 ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
                 : BigDecimal.valueOf(sum).divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
-        return new ReviewSummaryResponse(vehicleId, total, average, distribution);
+        ReviewSummaryResponse result = new ReviewSummaryResponse(vehicleId, total, average, distribution);
+        // 查库结果写入评价汇总缓存（TTL 10 分钟）
+        cacheService.set(cacheKey, result, CacheService.REVIEW_SUMMARY_TTL);
+        return result;
     }
 
     // ------------------------------------------------------------ 组装

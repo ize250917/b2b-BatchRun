@@ -53,6 +53,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
+        <!-- Redis：提供 Spring Data Redis（Lettuce 客户端），用于订单详情与评价汇总缓存 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
 
         <!-- MyBatis-Plus（Spring Boot 3 专用 starter）：提供通用 Mapper/Service 与 CRUD 封装 -->
         <dependency>

@@ -23,6 +23,12 @@ spring:
     init:
       # 测试库的表由人工执行 schema-mysql.sql 创建
       mode: never
+  data:
+    redis:
+      # 缓存专项测试使用独立的 database 15，避免污染业务库 0
+      database: 15
+      timeout: 2000ms
+      connect-timeout: 2000ms
 
 # 应用自定义配置
 app:
@@ -32,3 +38,6 @@ app:
   seed:
     # 空库时自动写入标准种子数据（与 DataSeeder 代码一致），供测试使用
     enabled: true
+  cache:
+    # 普通测试关闭缓存，避免 @Transactional 回滚测试间串缓存；缓存专项测试单独开启
+    enabled: false

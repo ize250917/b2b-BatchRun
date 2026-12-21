@@ -28,6 +28,14 @@ spring:
     init:
       # 建表由人工执行 mysql/schema-mysql.sql，应用启动时不自动执行
       mode: never
+  # Redis 缓存连接配置（未启动/连不上 Redis 时缓存自动降级查库）
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      connect-timeout: 2000ms
 
 # MyBatis-Plus 配置
 mybatis-plus:
@@ -49,3 +57,6 @@ app:
   agent:
     # Python 智能客服服务地址（本地开发默认 8000）
     url: http://localhost:8000
+  cache:
+    # 是否启用 Redis 缓存；关闭后所有缓存读写直接跳过，等价于降级查库
+    enabled: ${CACHE_ENABLED:true}

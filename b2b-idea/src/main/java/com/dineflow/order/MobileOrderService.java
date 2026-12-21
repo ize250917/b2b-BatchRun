@@ -3,6 +3,7 @@ package com.dineflow.order;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.dineflow.common.BizException;
+import com.dineflow.common.cache.CacheService;
 import com.dineflow.common.enums.OrderStatus;
 import com.dineflow.common.enums.OriginType;
 import com.dineflow.common.enums.PayStatus;
@@ -51,6 +52,8 @@ public class MobileOrderService {
     private final OrderStatusLogMapper orderStatusLogMapper;
     private final OrderNoGenerator orderNoGenerator;
     private final DeliveryDateResolver deliveryDateResolver;
+    /** 缓存服务：取消/改派后删除订单详情缓存 */
+    private final CacheService cacheService;
 
     @Transactional
     public MobileOrderDetailResponse create(MobileOrderCreateRequest request, Long customerId) {
@@ -211,6 +214,9 @@ public class MobileOrderService {
         log.setRemark(cancelReason);
         log.setCreatedAt(LocalDateTime.now());
         orderStatusLogMapper.insert(log);
+
+        // 订单已取消：删除订单详情缓存，避免读到旧状态
+        cacheService.delete(CacheService.orderDetailKey(id));
     }
 
     /**
@@ -267,6 +273,9 @@ public class MobileOrderService {
         log.setRemark(reassignReason);
         log.setCreatedAt(LocalDateTime.now());
         orderStatusLogMapper.insert(log);
+
+        // 订单改派后状态/波次已变化：删除订单详情缓存
+        cacheService.delete(CacheService.orderDetailKey(order.getId()));
     }
 
     private CustomerAddress requireOwnAddress(Long addressId, Long customerId) {

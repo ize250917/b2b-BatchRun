@@ -2,6 +2,7 @@ package com.dineflow.payment;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.dineflow.common.BizException;
+import com.dineflow.common.cache.CacheService;
 import com.dineflow.common.enums.OrderStatus;
 import com.dineflow.common.enums.PayStatus;
 import com.dineflow.order.entity.Order;
@@ -38,6 +39,8 @@ public class MobilePaymentService {
     private final OrderStatusLogMapper orderStatusLogMapper;
     private final PaymentRecordMapper paymentRecordMapper;
     private final ProductMapper productMapper;
+    /** 缓存服务：支付后删除订单详情缓存 */
+    private final CacheService cacheService;
 
     @Transactional
     public PayResponse pay(Long orderId, Long customerId) {
@@ -92,6 +95,8 @@ public class MobilePaymentService {
         log.setCreatedAt(LocalDateTime.now());
         orderStatusLogMapper.insert(log);
 
+        // 支付后订单状态变为待分配：删除订单详情缓存
+        cacheService.delete(CacheService.orderDetailKey(orderId));
         return new PayResponse(order.getId(), order.getOrderNo(), order.getPayStatus(),
                 order.getStatus(), payment.getPaymentNo());
     }

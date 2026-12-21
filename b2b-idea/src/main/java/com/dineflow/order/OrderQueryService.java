@@ -3,6 +3,7 @@ package com.dineflow.order;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.dineflow.common.BizException;
+import com.dineflow.common.cache.CacheService;
 import com.dineflow.common.PageQuery;
 import com.dineflow.common.PageResult;
 import com.dineflow.common.enums.OrderStatus;
@@ -57,6 +58,8 @@ public class OrderQueryService {
     private final VehicleMapper vehicleMapper;
     private final EmployeeMapper employeeMapper;
     private final DeliveryReviewMapper reviewMapper;
+    /** 缓存服务：订单详情读缓存/写缓存，Redis 不可用时自动降级查库 */
+    private final CacheService cacheService;
 
     /**
      * 订单列表。
@@ -143,8 +146,22 @@ public class OrderQueryService {
      */
     @Transactional(readOnly = true)
     public TaskDetailResponse detail(Long id) {
+        // 先读 Redis 缓存（key: task:status:{orderId}）：命中直接返回，
+        // 命中的是空值标记时说明订单不存在（防缓存穿透），直接抛 404
+        String cacheKey = CacheService.orderDetailKey(id);
+        CacheService.CacheResult<TaskDetailResponse> cached =
+                cacheService.get(cacheKey, TaskDetailResponse.class);
+        if (cached.hit()) {
+            if (cached.value() == null) {
+                throw new BizException(HttpStatus.NOT_FOUND, "订单不存在");
+            }
+            return cached.value();
+        }
+
         Order order = orderMapper.selectById(id);
         if (order == null) {
+            // 缓存空值标记，防止同一不存在的订单 id 反复穿透到数据库
+            cacheService.setNull(cacheKey, CacheService.NULL_VALUE_TTL);
             throw new BizException(HttpStatus.NOT_FOUND, "订单不存在");
         }
 
@@ -173,7 +190,7 @@ public class OrderQueryService {
         Map<Long, Vehicle> vehicles = vehicle == null
                 ? Map.of() : Map.of(vehicle.getId(), vehicle);
 
-        return new TaskDetailResponse(
+        TaskDetailResponse detail = new TaskDetailResponse(
                 toTaskResponse(order,
                         customer == null ? null : customer.getName(),
                         wave, vehicles),
@@ -181,6 +198,9 @@ public class OrderQueryService {
                 logs.stream().map(this::toLogResponse).toList(),
                 toWaveResponse(wave, vehicle, driver),
                 toReviewResponse(review));
+        // 查库结果写入缓存（TTL 10 分钟），后续同一订单详情直接走 Redis
+        cacheService.set(cacheKey, detail, CacheService.ORDER_DETAIL_TTL);
+        return detail;
     }
 
     // ------------------------------------------------------------ 组装
