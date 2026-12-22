@@ -31,6 +31,7 @@ const form = reactive({
   stepQty: 1,
   boxWeightKg: 0,
   boxVolumeM3: 0,
+  equivalentFactor: 1,
   basePrice: 0,
   stock: 0,
   warningThreshold: 0,
@@ -93,6 +94,7 @@ function openCreate() {
     stepQty: 1,
     boxWeightKg: 0,
     boxVolumeM3: 0,
+    equivalentFactor: 1,
     basePrice: 0,
     stock: 0,
     warningThreshold: 0,
@@ -114,6 +116,7 @@ function openEdit(row: Product) {
     stepQty: row.stepQty || 1,
     boxWeightKg: row.boxWeightKg || 0,
     boxVolumeM3: row.boxVolumeM3 || 0,
+    equivalentFactor: Number(row.equivalentFactor ?? 1),
     basePrice: row.basePrice,
     stock: row.stock,
     warningThreshold: row.warningThreshold || 0,
@@ -140,6 +143,7 @@ async function save() {
       stepQty: form.stepQty,
       boxWeightKg: form.boxWeightKg,
       boxVolumeM3: form.boxVolumeM3,
+      equivalentFactor: form.equivalentFactor,
       basePrice: form.basePrice,
       warningThreshold: form.warningThreshold,
       status: form.status,
@@ -299,6 +303,9 @@ onMounted(() => {
       <el-table-column label="换算率" width="90">
         <template #default="{ row }">1 箱 = {{ row.conversionRate }} 件</template>
       </el-table-column>
+      <el-table-column label="当量系数" width="100">
+        <template #default="{ row }">{{ Number(row.equivalentFactor ?? 1).toFixed(2) }}</template>
+      </el-table-column>
       <el-table-column label="基础价" width="100">
         <template #default="{ row }">¥{{ Number(row.basePrice).toFixed(2) }}</template>
       </el-table-column>
@@ -376,6 +383,10 @@ onMounted(() => {
         </el-form-item>
         <el-form-item label="单箱体积m³">
           <el-input-number v-model="form.boxVolumeM3" :min="0" :precision="3" />
+        </el-form-item>
+        <el-form-item label="当量系数">
+          <el-input-number v-model="form.equivalentFactor" :min="0.01" :precision="2" :step="1" />
+          <span class="form-tip" style="margin-left: 8px">小件=1、标准箱=3、大件=8</span>
         </el-form-item>
         <el-form-item label="基础价" required>
           <el-input-number v-model="form.basePrice" :min="0" :precision="2" />

@@ -53,7 +53,7 @@ Java 21 · Spring Boot 3.5 · Spring Security + JWT · MyBatis-Plus · MySQL 8 �
 | **5** | **智能客服** | Java 网关 + Python/LangChain + 小程序聊天页 | ✅ 基础版；多轮会话/RAG 未做（见 8.5） |
 | **6** | **分单/路线** | K-Means、当量装车、波次、地图 | ⏸ 暂缓（待办见第 9 节） |
 
-**当前：基础底座、管理端/小程序订单、评价、Redis 缓存、智能客服基础版已完成；下一步做智能客服增强；当量字段、分单/路线、RAG 按后续计划推进。**
+**当前：基础底座、管理端/小程序订单、评价、Redis 缓存、当量字段、智能客服基础版已完成；下一步做智能客服增强或分单/路线；RAG 按后续计划推进。**
 
 ---
 
@@ -601,7 +601,6 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 
 | 模块 | 后端 `b2b-idea` 要做 | 管理端 `b2b-web` 要做 | 小程序/其他端要做 |
 |---|---|---|---|
-| 当量字段 | `ProductRequest` / `ProductResponse` / `ProductService` 增加 `equivalentFactor`；`vehicle` 表/实体/DTO 增加 `equivalent_capacity` | 商品页增加当量系数录入与展示；车辆页增加当量上限 | 小程序商品页展示当量（可选） |
 | 自动分单 | K-Means 地理聚类、当量贪心装车、`DispatchService`；手工分车改为合并到已有波次（现在是一单一波次） | 调度/分单操作页，按批次查看订单 | — |
 | 定时汇总 | 按 `cutoff_time` 的 23:59 定时任务；手动触发分单接口 | 手动触发按钮 | — |
 | 路线 | 高德路线 API，写 `route.polyline`、`route_task` | 批次详情页 + 地图展示 | — |
@@ -629,7 +628,7 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 | 位置 | 状态 |
 |---|---|
 | `delivery_review` 表 | ✅ 已创建（含表/字段注释、`order_id` 唯一、`rating` CHECK），后端接口和页面已完成 |
-| `vehicle.equivalent_capacity` | ❌ 未加（分单前加） |
+| `vehicle.equivalent_capacity` | ✅ 已加（含注释与种子值），`dineflow` 和 `dineflow_test` 已执行；车辆页可录入 |
 | 全部表/字段的 SQL 注释 | ✅ 已补（23 张表 / 235 个字段），`dineflow` 和 `dineflow_test` 已执行 |
 | Redis 缓存 | ✅ 已完成（订单详情 `task:status:{orderId}`、评价汇总 `review:summary:vehicle:{vehicleId}`，带空值防穿透与降级） |
 | `seed-mysql.sql` 的 `cutoff_time` | ✅ 已改为 `23:59` |
@@ -665,9 +664,9 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 - ✅ 全部 23 张表 / 235 个字段补充 SQL 注释（已应用到 `dineflow`、`dineflow_test`）；评价表 `delivery_review` 已创建
 - ✅ **评价模块**：后端 `review` 包 + 3 个接口 + 订单详情评价信息 + `ReviewTest`（18 个）；管理端 `ReviewsView.vue`；小程序 `pages/review` 评价页与订单详情入口（见第 6 节）
 - ✅ **Redis 缓存**：`CacheService` + 订单详情/评价汇总缓存 + 空值防穿透 + 降级 + `RedisCacheTest`（5 个）/`RedisFallbackTest`（2 个）（见第 7 节）
+- ✅ **当量字段管理端**：商品 `equivalentFactor`（新增默认 1、大于 0 校验、编辑、复制保留）、车辆 `equivalent_capacity`（建列 + 注释 + 种子值）及管理端商品/车辆页录入展示 + 对应测试
 
 待开发（按建议顺序）：
 
 1. ❌ **智能客服增强**：多轮会话、RAG、转人工落库、Java-Python 鉴权（见 8.5）
-2. ❌ **当量字段管理端**：商品当量系数录入、车辆当量上限（见第 9 节）
-3. ⏸ **分单/路线**：K-Means、23:59 定时汇总、高德路线（见第 9 节）
+2. ⏸ **分单/路线**：K-Means、23:59 定时汇总、高德路线（见第 9 节）

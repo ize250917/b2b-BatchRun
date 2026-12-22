@@ -22,7 +22,7 @@ public record ProductResponse(Long id, Long categoryId, String categoryName, Str
                               Integer conversionRate, Integer minOrderQty, Integer stepQty,
                               BigDecimal boxWeightKg, BigDecimal boxVolumeM3, BigDecimal basePrice,
                               Integer stock, Integer warningThreshold, String status,
-                              LocalDateTime createdAt) {
+                              LocalDateTime createdAt, BigDecimal equivalentFactor) {
 
     /**
      * 由商品实体与分类名构造响应视图。
@@ -37,6 +37,6 @@ public record ProductResponse(Long id, Long categoryId, String categoryName, Str
                 product.getSpec(), product.getConversionRate(), product.getMinOrderQty(),
                 product.getStepQty(), product.getBoxWeightKg(), product.getBoxVolumeM3(),
                 product.getBasePrice(), product.getStock(), product.getWarningThreshold(),
-                product.getStatus(), product.getCreatedAt());
+                product.getStatus(), product.getCreatedAt(), product.getEquivalentFactor());
     }
 }

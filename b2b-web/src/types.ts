@@ -140,6 +140,7 @@ export interface Vehicle {
   plateNumber: string
   loadCapacityKg?: number
   volumeCapacityM3?: number
+  equivalentCapacity?: number
   regionId?: number
   regionName?: string
   defaultDriverId?: number
@@ -179,6 +180,7 @@ export interface Product {
   stepQty?: number
   boxWeightKg?: number
   boxVolumeM3?: number
+  equivalentFactor?: number
   basePrice: number
   stock: number
   warningThreshold?: number

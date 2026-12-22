@@ -33,10 +33,11 @@ import java.math.BigDecimal;
  * @param stock           初始库存，null 时默认 0；修改时禁止通过本字段变更
  * @param warningThreshold 库存预警阈值，null 时默认 0
  * @param status          上下架状态，取值 ProductStatus（ON_SALE/OFF_SALE），空时默认 ON_SALE
+ * @param equivalentFactor 当量系数，须大于 0，null 时默认 1
  */
 public record ProductRequest(Long categoryId, String name, String barcode, String imageUrl,
                              String unit, String spec, Integer conversionRate, Integer minOrderQty,
                              Integer stepQty, BigDecimal boxWeightKg, BigDecimal boxVolumeM3,
                              BigDecimal basePrice, Integer stock, Integer warningThreshold,
-                             String status) {
+                             String status, BigDecimal equivalentFactor) {
 }

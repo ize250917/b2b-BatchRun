@@ -243,6 +243,7 @@ CREATE TABLE IF NOT EXISTS vehicle (
     plate_number VARCHAR(20) NOT NULL COMMENT '车牌号，唯一',
     load_capacity_kg DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '载重上限（kg）',
     volume_capacity_m3 DECIMAL(12,3) NOT NULL DEFAULT 0 COMMENT '容积上限（m³）',
+    equivalent_capacity DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '当量上限：车辆单次最多可装载的当量总数',
     region_id BIGINT COMMENT '所属配送区域ID，关联 region.id',
     default_driver_id BIGINT COMMENT '默认司机ID，关联 employee.id',
     status VARCHAR(20) NOT NULL DEFAULT 'ENABLED' COMMENT '车辆状态：ENABLED 启用 / DISABLED 停用',

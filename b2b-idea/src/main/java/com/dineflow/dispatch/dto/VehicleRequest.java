@@ -20,7 +20,8 @@ import java.math.BigDecimal;
  * @param regionId        所属区域 id
  * @param defaultDriverId 默认司机 id（司机角色员工）
  * @param status          状态，取值 UserStatus（ENABLED/DISABLED），创建时缺省为 ENABLED
+ * @param equivalentCapacity 当量上限（当量），创建时缺省为 0，不能为负数
  */
 public record VehicleRequest(String plateNumber, BigDecimal loadCapacityKg, BigDecimal volumeCapacityM3,
-                             Long regionId, Long defaultDriverId, String status) {
+                             Long regionId, Long defaultDriverId, String status, BigDecimal equivalentCapacity) {
 }

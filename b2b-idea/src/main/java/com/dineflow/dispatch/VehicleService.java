@@ -89,6 +89,8 @@ public class VehicleService {
         vehicle.setPlateNumber(plateNumber);
         vehicle.setLoadCapacityKg(request.loadCapacityKg() == null ? BigDecimal.ZERO : request.loadCapacityKg());
         vehicle.setVolumeCapacityM3(request.volumeCapacityM3() == null ? BigDecimal.ZERO : request.volumeCapacityM3());
+        vehicle.setEquivalentCapacity(request.equivalentCapacity() == null
+                ? BigDecimal.ZERO : requireNonNegative(request.equivalentCapacity(), "当量上限不能为负数"));
         vehicle.setRegionId(request.regionId());
         vehicle.setDefaultDriverId(request.defaultDriverId());
         vehicle.setStatus(request.status() == null || request.status().isBlank()
@@ -115,6 +117,9 @@ public class VehicleService {
         }
         if (request.volumeCapacityM3() != null) {
             vehicle.setVolumeCapacityM3(request.volumeCapacityM3());
+        }
+        if (request.equivalentCapacity() != null) {
+            vehicle.setEquivalentCapacity(requireNonNegative(request.equivalentCapacity(), "当量上限不能为负数"));
         }
         if (request.regionId() != null) {
             validateRegion(request.regionId());
@@ -242,6 +247,16 @@ public class VehicleService {
         if (driver == null || !EmployeeRole.DRIVER.name().equals(driver.getRole())) {
             throw new BizException(HttpStatus.BAD_REQUEST, "默认司机必须是司机角色员工");
         }
+    }
+
+    /**
+     * 校验数值非负（null 或负数抛 400），用于当量上限等非负字段。
+     */
+    private BigDecimal requireNonNegative(BigDecimal value, String message) {
+        if (value == null || value.signum() < 0) {
+            throw new BizException(HttpStatus.BAD_REQUEST, message);
+        }
+        return value;
     }
 
     /**

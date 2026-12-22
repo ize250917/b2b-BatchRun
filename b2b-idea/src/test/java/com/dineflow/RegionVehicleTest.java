@@ -1,5 +1,6 @@
 package com.dineflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -230,5 +232,83 @@ class RegionVehicleTest {
         mvc.perform(get("/api/admin/vehicles").header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    void vehicle_equivalent_capacity_create_read_update_and_validation() throws Exception {
+        String token = login("admin", "123456", "ADMIN");
+
+        Map<String, Object> create = new LinkedHashMap<>();
+        create.put("plateNumber", "苏A70001");
+        create.put("loadCapacityKg", 6000.00);
+        create.put("volumeCapacityM3", 25.5);
+        create.put("equivalentCapacity", 120.5);
+        create.put("regionId", 2);
+        create.put("defaultDriverId", 3);
+
+        String created = mvc.perform(post("/api/admin/vehicles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(create)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.equivalentCapacity").value(120.5))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        long id = json.readTree(created).path("data").path("id").asLong();
+
+        String listed = mvc.perform(get("/api/admin/vehicles").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode found = null;
+        for (JsonNode row : json.readTree(listed).path("data")) {
+            if (row.path("id").asLong() == id) {
+                found = row;
+            }
+        }
+        assertThat(found).isNotNull();
+        assertThat(found.path("equivalentCapacity").decimalValue()).isEqualByComparingTo("120.5");
+
+        Map<String, Object> update = new LinkedHashMap<>();
+        update.put("equivalentCapacity", 160.0);
+        mvc.perform(put("/api/admin/vehicles/" + id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(update)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.equivalentCapacity").value(160.0));
+
+        Map<String, Object> negative = new LinkedHashMap<>();
+        negative.put("equivalentCapacity", -1);
+        mvc.perform(put("/api/admin/vehicles/" + id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(negative)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        Map<String, Object> negativeCreate = new LinkedHashMap<>();
+        negativeCreate.put("plateNumber", "苏A70003");
+        negativeCreate.put("equivalentCapacity", -5);
+        negativeCreate.put("regionId", 1);
+        mvc.perform(post("/api/admin/vehicles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(negativeCreate)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void vehicle_equivalent_capacity_defaults_to_zero() throws Exception {
+        String token = login("admin", "123456", "ADMIN");
+        Map<String, Object> create = new LinkedHashMap<>();
+        create.put("plateNumber", "苏A70002");
+        create.put("regionId", 1);
+
+        mvc.perform(post("/api/admin/vehicles")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(create)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.equivalentCapacity").value(0));
     }
 }

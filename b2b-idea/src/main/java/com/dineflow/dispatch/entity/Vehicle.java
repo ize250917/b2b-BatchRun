@@ -56,4 +56,9 @@ public class Vehicle {
      * 状态，取值 UserStatus（ENABLED/DISABLED），对应列 status。
      */
     private String status;
+
+    /**
+     * 当量上限：车辆单次最多可装载的当量总数，对应列 equivalent_capacity。
+     */
+    private BigDecimal equivalentCapacity;
 }

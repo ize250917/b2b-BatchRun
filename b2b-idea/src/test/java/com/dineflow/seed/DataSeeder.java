@@ -325,19 +325,21 @@ public class DataSeeder implements ApplicationRunner {
     private List<Vehicle> seedVehicles(List<Employee> employees) {
         Long driverId = employees.get(2).getId();
         List<Vehicle> vehicles = new ArrayList<>();
-        vehicles.add(insertVehicle("苏A12345", "5000.00", "20.000", 1L, driverId, UserStatus.ENABLED.name()));
-        vehicles.add(insertVehicle("苏A23456", "8000.00", "30.000", 2L, driverId, UserStatus.ENABLED.name()));
-        vehicles.add(insertVehicle("苏A34567", "3000.00", "12.000", 3L, driverId, UserStatus.ENABLED.name()));
-        vehicles.add(insertVehicle("苏A45678", "10000.00", "40.000", 1L, null, UserStatus.DISABLED.name()));
+        vehicles.add(insertVehicle("苏A12345", "5000.00", "20.000", "100.00", 1L, driverId, UserStatus.ENABLED.name()));
+        vehicles.add(insertVehicle("苏A23456", "8000.00", "30.000", "160.00", 2L, driverId, UserStatus.ENABLED.name()));
+        vehicles.add(insertVehicle("苏A34567", "3000.00", "12.000", "60.00", 3L, driverId, UserStatus.ENABLED.name()));
+        vehicles.add(insertVehicle("苏A45678", "10000.00", "40.000", "200.00", 1L, null, UserStatus.DISABLED.name()));
         return vehicles;
     }
 
-    private Vehicle insertVehicle(String plateNumber, String capacityKg, String capacityM3, Long regionId,
+    private Vehicle insertVehicle(String plateNumber, String capacityKg, String capacityM3,
+                                  String equivalentCapacity, Long regionId,
                                   Long driverId, String status) {
         Vehicle vehicle = new Vehicle();
         vehicle.setPlateNumber(plateNumber);
         vehicle.setLoadCapacityKg(new BigDecimal(capacityKg));
         vehicle.setVolumeCapacityM3(new BigDecimal(capacityM3));
+        vehicle.setEquivalentCapacity(new BigDecimal(equivalentCapacity));
         vehicle.setRegionId(regionId);
         vehicle.setDefaultDriverId(driverId);
         vehicle.setStatus(status);

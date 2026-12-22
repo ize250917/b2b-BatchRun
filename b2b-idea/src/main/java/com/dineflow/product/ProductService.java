@@ -131,8 +131,8 @@ public class ProductService {
                 ? BigDecimal.ZERO : requireNonNegative(request.boxVolumeM3(), "体积不能为负数"));
         product.setBasePrice(request.basePrice() == null
                 ? zero() : requireNonNegative(request.basePrice(), "价格不能为负数"));
-        // Initial inventory at creation is not an adjustment; later changes must use
-        // POST /api/admin/products/{id}/stock-adjust so a stock_log/audit trail is written.
+        // 创建时的初始库存不属于库存调整；后续库存变更必须通过
+        // POST /api/admin/products/{id}/stock-adjust 接口进行，以便记录 stock_log / 审计日志。
         product.setStock(request.stock() == null
                 ? 0 : requireNonNegative(request.stock(), "库存不能为负数"));
         product.setWarningThreshold(request.warningThreshold() == null
@@ -141,6 +141,8 @@ public class ProductService {
                 ? ProductStatus.ON_SALE.name()
                 : parseStatus(request.status()).name());
         product.setCreatedAt(LocalDateTime.now());
+        product.setEquivalentFactor(request.equivalentFactor() == null
+                ? BigDecimal.ONE : requirePositive(request.equivalentFactor(), "当量系数必须大于 0"));
         productMapper.insert(product);
         return toResponse(product);
     }
@@ -195,6 +197,10 @@ public class ProductService {
         if (request.status() != null && !request.status().isBlank()) {
             product.setStatus(parseStatus(request.status()).name());
         }
+        if (request.equivalentFactor() != null) {
+            product.setEquivalentFactor(requirePositive(request.equivalentFactor(), "当量系数必须大于 0"));
+        }
+
         productMapper.updateById(product);
         return toResponse(product);
     }
@@ -227,6 +233,7 @@ public class ProductService {
         copy.setWarningThreshold(source.getWarningThreshold());
         copy.setStatus(source.getStatus());
         copy.setCreatedAt(LocalDateTime.now());
+        copy.setEquivalentFactor(source.getEquivalentFactor());
         productMapper.insert(copy);
         return toResponse(copy);
     }
@@ -390,6 +397,14 @@ public class ProductService {
         }
         return value;
     }
+
+    private BigDecimal requirePositive(BigDecimal value, String message) {
+        if (value == null || value.signum() <= 0) {
+            throw new BizException(HttpStatus.BAD_REQUEST, message);
+        }
+        return value;
+    }
+
 
     private String appendBarcodeSuffix(String barcode) {
         return barcode == null || barcode.isBlank() ? null : barcode + COPY_BARCODE_SUFFIX;

@@ -221,6 +221,7 @@ ALTER TABLE `vehicle`
     MODIFY COLUMN `plate_number` VARCHAR(20) NOT NULL COMMENT '车牌号，唯一',
     MODIFY COLUMN `load_capacity_kg` DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '载重上限（kg）',
     MODIFY COLUMN `volume_capacity_m3` DECIMAL(12,3) NOT NULL DEFAULT 0 COMMENT '容积上限（m³）',
+    MODIFY COLUMN `equivalent_capacity` DECIMAL(12,2) NOT NULL DEFAULT 0 COMMENT '当量上限：车辆单次最多可装载的当量总数',
     MODIFY COLUMN `region_id` BIGINT COMMENT '所属配送区域ID，关联 region.id',
     MODIFY COLUMN `default_driver_id` BIGINT COMMENT '默认司机ID，关联 employee.id',
     MODIFY COLUMN `status` VARCHAR(20) NOT NULL DEFAULT 'ENABLED' COMMENT '车辆状态：ENABLED 启用 / DISABLED 停用',

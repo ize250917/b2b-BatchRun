@@ -27,11 +27,12 @@ import java.math.BigDecimal;
  * @param driverName       默认司机姓名
  * @param status           状态
  * @param loadingRate      装载率（本期为演示占位值 0）
+ * @param equivalentCapacity 当量上限（当量）
  */
 public record VehicleResponse(Long id, String plateNumber, BigDecimal loadCapacityKg,
                               BigDecimal volumeCapacityM3, Long regionId, String regionName,
                               Long defaultDriverId, String driverName, String status,
-                              BigDecimal loadingRate) {
+                              BigDecimal loadingRate, BigDecimal equivalentCapacity) {
 
     /**
      * 由车辆实体及关联名称构造响应体。
@@ -46,6 +47,6 @@ public record VehicleResponse(Long id, String plateNumber, BigDecimal loadCapaci
         return new VehicleResponse(vehicle.getId(), vehicle.getPlateNumber(),
                 vehicle.getLoadCapacityKg(), vehicle.getVolumeCapacityM3(), vehicle.getRegionId(),
                 regionName, vehicle.getDefaultDriverId(), driverName, vehicle.getStatus(),
-                BigDecimal.ZERO);
+                BigDecimal.ZERO, vehicle.getEquivalentCapacity());
     }
 }

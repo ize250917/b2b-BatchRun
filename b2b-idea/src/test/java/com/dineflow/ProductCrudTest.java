@@ -482,4 +482,72 @@ class ProductCrudTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(403));
     }
+
+    @Test
+    void product_equivalent_factor_defaults_to_one() throws Exception {
+        String token = login("admin", "123456", "ADMIN");
+        long id = createProduct(token, productBody("默认当量商品", "EQ001", 1));
+
+        JsonNode detail = getData(token, "/api/admin/products/" + id);
+        assertThat(detail.path("equivalentFactor").decimalValue()).isEqualByComparingTo("1");
+    }
+
+    @Test
+    void product_equivalent_factor_can_be_created_updated_and_copied() throws Exception {
+        String token = login("admin", "123456", "ADMIN");
+        Map<String, Object> create = productBody("大件商品", "EQ002", 1);
+        create.put("equivalentFactor", new BigDecimal("8"));
+        JsonNode created = performOk(token, post("/api/admin/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(create)));
+        long id = created.path("id").asLong();
+        assertThat(created.path("equivalentFactor").decimalValue()).isEqualByComparingTo("8");
+        assertThat(getData(token, "/api/admin/products/" + id).path("equivalentFactor").decimalValue())
+                .isEqualByComparingTo("8");
+
+        Map<String, Object> update = new LinkedHashMap<>();
+        update.put("equivalentFactor", new BigDecimal("3"));
+        JsonNode updated = performOk(token, put("/api/admin/products/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body(update)));
+        assertThat(updated.path("equivalentFactor").decimalValue()).isEqualByComparingTo("3");
+
+        JsonNode copy = performOk(token, post("/api/admin/products/" + id + "/copy"));
+        assertThat(copy.path("equivalentFactor").decimalValue()).isEqualByComparingTo("3");
+    }
+
+    @Test
+    void product_equivalent_factor_rejects_zero_and_negative() throws Exception {
+        String token = login("admin", "123456", "ADMIN");
+
+        Map<String, Object> zero = productBody("零当量商品", "EQ003", 1);
+        zero.put("equivalentFactor", BigDecimal.ZERO);
+        mvc.perform(post("/api/admin/products")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(zero)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        Map<String, Object> negative = productBody("负当量商品", "EQ004", 1);
+        negative.put("equivalentFactor", new BigDecimal("-1"));
+        mvc.perform(post("/api/admin/products")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(negative)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        long id = createProduct(token, productBody("修改当量商品", "EQ005", 1));
+        Map<String, Object> updateZero = new LinkedHashMap<>();
+        updateZero.put("equivalentFactor", BigDecimal.ZERO);
+        mvc.perform(put("/api/admin/products/" + id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(updateZero)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+        assertThat(getData(token, "/api/admin/products/" + id).path("equivalentFactor").decimalValue())
+                .isEqualByComparingTo("1");
+    }
 }

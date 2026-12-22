@@ -14,6 +14,7 @@ const form = reactive({
   plateNumber: '',
   loadCapacityKg: 0,
   volumeCapacityM3: 0,
+  equivalentCapacity: 0,
   regionId: undefined as number | undefined,
   defaultDriverId: undefined as number | undefined,
   status: 'ENABLED',
@@ -44,6 +45,7 @@ function openCreate() {
     plateNumber: '',
     loadCapacityKg: 0,
     volumeCapacityM3: 0,
+    equivalentCapacity: 0,
     regionId: undefined,
     defaultDriverId: undefined,
     status: 'ENABLED',
@@ -57,6 +59,7 @@ function openEdit(row: Vehicle) {
     plateNumber: row.plateNumber,
     loadCapacityKg: Number(row.loadCapacityKg || 0),
     volumeCapacityM3: Number(row.volumeCapacityM3 || 0),
+    equivalentCapacity: Number(row.equivalentCapacity || 0),
     regionId: row.regionId,
     defaultDriverId: row.defaultDriverId,
     status: row.status,
@@ -75,6 +78,7 @@ async function save() {
       plateNumber: form.plateNumber.trim().toUpperCase(),
       loadCapacityKg: form.loadCapacityKg,
       volumeCapacityM3: form.volumeCapacityM3,
+      equivalentCapacity: form.equivalentCapacity,
       regionId: form.regionId,
       defaultDriverId: form.defaultDriverId,
       status: form.status,
@@ -140,6 +144,9 @@ onMounted(() => {
       <el-table-column prop="driverName" label="默认司机" width="110" />
       <el-table-column prop="loadCapacityKg" label="载重(kg)" width="110" />
       <el-table-column prop="volumeCapacityM3" label="容积(m³)" width="110" />
+      <el-table-column label="当量上限" width="110">
+        <template #default="{ row }">{{ Number(row.equivalentCapacity || 0).toFixed(2) }}</template>
+      </el-table-column>
       <el-table-column label="状态" width="90">
         <template #default="{ row }">
           <el-tag :type="row.status === 'ENABLED' ? 'success' : 'info'">{{ row.status === 'ENABLED' ? '启用' : '停用' }}</el-tag>
@@ -159,6 +166,7 @@ onMounted(() => {
         <el-form-item label="车牌号" required><el-input v-model="form.plateNumber" /></el-form-item>
         <el-form-item label="载重上限kg"><el-input-number v-model="form.loadCapacityKg" :min="0" :precision="2" style="width: 100%" /></el-form-item>
         <el-form-item label="容积上限m³"><el-input-number v-model="form.volumeCapacityM3" :min="0" :precision="3" style="width: 100%" /></el-form-item>
+        <el-form-item label="当量上限"><el-input-number v-model="form.equivalentCapacity" :min="0" :precision="2" style="width: 100%" /></el-form-item>
         <el-form-item label="所属区域">
           <el-select v-model="form.regionId" clearable placeholder="请选择" style="width: 100%">
             <el-option v-for="region in regions" :key="region.id" :label="region.name" :value="region.id" />
