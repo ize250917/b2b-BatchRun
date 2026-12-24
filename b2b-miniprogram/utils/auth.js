@@ -12,6 +12,9 @@ function getUser() {
 }
 
 function logout() {
+  // 清掉当前用户的客服本地会话记录，避免换账号后看到上一个人的聊天
+  const user = getUser() || {};
+  wx.removeStorageSync('agent_session_' + (user.userId || 'anon'));
   wx.removeStorageSync('token');
   wx.removeStorageSync('user');
 }

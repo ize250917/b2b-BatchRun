@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -57,8 +58,12 @@ public class AgentClient {
                     .body(new ForwardRequest(request.sessionId(), userId, request.message()))
                     .retrieve()
                     .body(AgentChatResponse.class);  //把返回的响应体自动反序列化成 AgentChatResponse 对象
+        } catch (HttpClientErrorException e) {
+            // 例如 X-Agent-Secret 不一致被 Python 拒绝（401）：多半是两边 AGENT_SECRET 没配对
+            log.warn("Agent 服务鉴权失败或请求被拒绝，请检查 AGENT_SECRET 配置: {}", e.getMessage());
+            throw new BizException(HttpStatus.SERVICE_UNAVAILABLE, "客服暂时不可用");
         } catch (RestClientException e) {
-            // 连接拒绝、超时、Python 返回 4xx/5xx 都会进入这里
+            // 连接拒绝、超时、Python 5xx 都会进入这里
             log.warn("Agent 服务调用失败: {}", e.getMessage());
             throw new BizException(HttpStatus.SERVICE_UNAVAILABLE, "客服暂时不可用");
         }

@@ -1,5 +1,20 @@
 const { request } = require('../../utils/request');
-const { ensureLogin } = require('../../utils/auth');
+const { ensureLogin, getUser } = require('../../utils/auth');
+
+//定义两个读写函数
+//加载会话
+function loadSession() {
+  const user = getUser() || {};
+  const key = 'agent_session_' + (user.userId || 'anon');
+  return wx.getStorageSync(key) || null;
+}
+//保存会话
+function saveSession(data) {
+  const user = getUser() || {};
+  const key = 'agent_session_' + (user.userId || 'anon');
+  wx.setStorageSync(key, data);
+}
+
 
 Page({
   data: {
@@ -10,10 +25,18 @@ Page({
     scrollIntoView: '',
   },
 
+  //页面生命周期钩子，页面首次被创建时自动执行一次
   onLoad() {
     if (!ensureLogin()) return;
-    // 每次进入客服页生成一个会话 ID；后面做多轮历史时可以用它。
-    this.setData({ sessionId: 's-' + Date.now() });
+    const saved = loadSession();
+    const sessionId = saved?.sessionId || `s-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    this.setData({
+      sessionId,
+      messages: saved?.messages || [],
+    });
+    if (!saved?.sessionId) {
+      saveSession({ sessionId, messages: [] });
+    }
   },
 
   onInput(e) {
@@ -31,6 +54,7 @@ Page({
       sending: true,
       scrollIntoView: 'msg-' + (messages.length - 1),
     });
+    saveSession({ sessionId: this.data.sessionId, messages });
 
     try {
       const data = await request({
@@ -52,10 +76,31 @@ Page({
         sending: false,
         scrollIntoView: 'msg-' + (next.length - 1),
       });
+      saveSession({ sessionId: this.data.sessionId, messages: next });
     } catch (e) {
       this.setData({ sending: false });
       wx.showToast({ title: e.message, icon: 'none' });
     }
+  },
+
+  // 清空会话：换一个新 sessionId 并清掉本地消息，模型上下文从头开始
+  clearChat() {
+    if (this.data.sending) return;
+    wx.showModal({
+      title: '清空会话',
+      content: '清空后当前对话上下文将丢失，确定开始新会话吗？',
+      success: (res) => {
+        if (!res.confirm) return;
+        const sessionId = `s-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        this.setData({
+          sessionId,
+          messages: [],
+          input: '',
+          scrollIntoView: '',
+        });
+        saveSession({ sessionId, messages: [] });
+      },
+    });
   },
 
   back() {

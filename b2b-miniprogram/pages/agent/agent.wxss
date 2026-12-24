@@ -1,0 +1,9 @@
+.agent-actions {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+}
+
+.logout.disabled {
+  opacity: 0.4;
+}

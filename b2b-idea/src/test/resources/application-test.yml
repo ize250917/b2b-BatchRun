@@ -35,6 +35,9 @@ app:
   jwt:
     # 仅测试使用，不是生产密钥；生产环境通过 JWT_SECRET 注入
     secret: ${JWT_SECRET:test-only-secret-change-me-32chars}
+  agent:
+    # 仅测试使用；生产通过 AGENT_SECRET 环境变量注入，需与 b2b-agent/.env 保持一致
+    secret: ${AGENT_SECRET:test-only-agent-secret}
   seed:
     # 空库时自动写入标准种子数据（与 DataSeeder 代码一致），供测试使用
     enabled: true

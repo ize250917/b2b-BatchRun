@@ -13,9 +13,10 @@
 #   短期记忆（checkpointer + thread_id）后续在 chat() 调用处接入。
 # =====================================================================
 
+import hmac
 import os
 import requests
-from fastapi import FastAPI, Header
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
@@ -26,12 +27,18 @@ from langchain_openai import ChatOpenAI
 from langgraph.errors import GraphRecursionError
 from langgraph.checkpoint.memory import InMemorySaver
 
-# 读取 .env：LLM_API_KEY / LLM_MODEL / LLM_BASE_URL / JAVA_BASE
+# 读取 .env：LLM_API_KEY / LLM_MODEL / LLM_BASE_URL / JAVA_BASE / AGENT_SECRET
 # 配置环境
 load_dotenv()
 
 app = FastAPI()
 JAVA_BASE = os.getenv("JAVA_BASE", "http://localhost:8080")
+
+# Java → Python 内部鉴权共享密钥：必须与 Java 侧环境变量 AGENT_SECRET 一致。
+# 没有配置时直接启动失败，避免服务在无鉴权状态下运行。
+AGENT_SECRET = os.getenv("AGENT_SECRET", "")
+if not AGENT_SECRET:
+    raise RuntimeError("AGENT_SECRET 未配置，请在 b2b-agent/.env 和环境变量中设置")
 
 # 大模型客户端。DeepSeek/通义等 OpenAI 兼容接口都可以这样接。
 # 模型必须支持 tool calling，否则不会主动调用 query_order / reassign_order。
@@ -97,13 +104,22 @@ def build_tools(authorization: str):
 
 # LangGraph Agent 入口
 @app.post("/chat")
-def chat(req: ChatRequest, authorization: str = Header(...)):
+def chat(
+    req: ChatRequest,
+    authorization: str = Header(...),
+    x_agent_secret: str | None = Header(default=None),
+):
     """
     Java 网关调用入口。
 
     Java 会转发 Authorization 头，例如：
     Authorization: Bearer eyJ...
+    并通过 X-Agent-Secret 头带上内部共享密钥，防止 8000 端口被直接调用。
     """
+
+    # 0. 校验 Java → Python 内部共享密钥，不匹配直接拒绝
+    if not x_agent_secret or not hmac.compare_digest(x_agent_secret, AGENT_SECRET):
+        raise HTTPException(status_code=401, detail="未授权的内部调用")
 
     # 1. 简单兜底：退款/投诉/赔偿/人工不交给模型，直接转人工
     if any(word in req.message for word in ["退款", "投诉", "赔偿", "人工"]):

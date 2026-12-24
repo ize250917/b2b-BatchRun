@@ -7,7 +7,8 @@
         <view class="brand-sub">商户端 · 在线客服</view>
       </view>
     </view>
-    <view class="header-right">
+    <view class="header-right agent-actions">
+      <view class="logout {{sending ? 'disabled' : ''}}" bindtap="clearChat">清空会话</view>
       <view class="logout" bindtap="back">返回</view>
     </view>
   </view>

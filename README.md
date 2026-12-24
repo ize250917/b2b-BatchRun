@@ -76,15 +76,18 @@ Java 21 · Spring Boot 3.5 · Spring Security + JWT · MyBatis-Plus · MySQL 8 �
 # Git Bash
 export MYSQL_PASSWORD='你的数据库密码'
 export JWT_SECRET="$(openssl rand -base64 48)"
+# Java → Python 内部鉴权共享密钥，必须与 b2b-agent/.env 的 AGENT_SECRET 一致
+export AGENT_SECRET="$(openssl rand -base64 32)"
 ```
 
 ```powershell
 # PowerShell
 $env:MYSQL_PASSWORD="你的数据库密码"
 $env:JWT_SECRET="$(openssl rand -base64 48)"
+$env:AGENT_SECRET="你的内部共享密钥（与 b2b-agent/.env 一致）"
 ```
 
-IDEA：Run → Edit Configurations → Environment variables，填入上面两个变量。
+IDEA：Run → Edit Configurations → Environment variables，填入上面三个变量（`AGENT_SECRET` 与 `b2b-agent/.env` 保持一致）。
 
 ```bash
 cd F:/idea-project/b2b-take/b2b-idea
@@ -98,7 +101,7 @@ mysql -u dineflow -p dineflow < src/main/resources/mysql/schema-mysql.sql
 # 需要演示数据时
 mysql -u dineflow -p dineflow < src/main/resources/mysql/seed-mysql.sql
 
-# 启动（需要 MYSQL_PASSWORD / JWT_SECRET）
+# 启动（需要 MYSQL_PASSWORD / JWT_SECRET / AGENT_SECRET）
 mvn spring-boot:run
 ```
 
@@ -530,24 +533,26 @@ Python FastAPI + LangChain（8000）
 **返回**：`reply`（回复）、`handoff`（是否转人工）、`toolCalls`（工具调用记录）
 
 **代码位置**：
-- `agent/AgentController`
-- `agent/AgentClient`（`RestClient` 调 Python，转发 JWT）
-- `agent/AgentConfig`（Python 服务地址 + 超时）
+- `agent/AgentController`（从 JWT 取 `CurrentUser.id()` 作为 `userId`）
+- `agent/AgentClient`（`RestClient` 调 Python，转发 JWT + `userId`；4xx 单独打日志）
+- `agent/AgentConfig`（Python 服务地址 + 超时 + `X-Agent-Secret` 默认请求头）
 - `agent/dto/AgentChatRequest`、`AgentChatResponse`
-- 配置：`app.agent.url = http://localhost:8000`
+- 配置：`app.agent.url = http://localhost:8000`、`app.agent.secret = ${AGENT_SECRET}`
 - 测试：`AgentControllerTest`（2 个）
 
-Python 挂了返回 `503`，消息「客服暂时不可用」。
+Python 挂了或鉴权失败返回 `503`，消息「客服暂时不可用」。
+
+**内部鉴权**：Java 每次请求默认带 `X-Agent-Secret: <AGENT_SECRET>`；Python 校验不匹配返回 `401`。`AGENT_SECRET` 缺失时 Java 启动报错、Python import 直接失败（fail closed）。
 
 ### 8.3 Python + LangChain ✅
 
 **代码位置**：`b2b-agent/`
 
-- `main.py`：FastAPI `/chat` + 手动 LangChain 工具循环 + `query_order` / `reassign_order`
-- `requirements.txt`：固定已验证可用的依赖版本
-- `.env`：`LLM_API_KEY` / `LLM_MODEL` / `LLM_BASE_URL` / `JAVA_BASE`
+- `main.py`：FastAPI `/chat`（校验 `X-Agent-Secret`）+ LangChain 1.x `create_agent` + `query_order` / `reassign_order` + 短期记忆（`InMemorySaver`，`thread_id = {userId}:{sessionId}`）
+- `requirements.txt`：固定已验证可用的依赖版本（`langchain 1.7.1` / `langchain-core 1.9.6` / `langchain-openai 1.8.11` / `langgraph 1.3.5`）
+- `.env`：`LLM_API_KEY` / `LLM_MODEL` / `LLM_BASE_URL` / `JAVA_BASE` / `AGENT_SECRET`
 
-> 没有使用 `langchain.agents.AgentExecutor`：Python 3.14 + langchain 0.3.x 的旧 `Chain` 在 import 时会报错；手动工具循环只依赖 `langchain-core` + `langchain-openai`，行为等价。
+> 已升级到 LangChain 1.x 的 `create_agent`（底层仍为 LangGraph，支持 `checkpointer` + `thread_id` 多轮记忆）。
 
 启动：
 
@@ -567,22 +572,23 @@ uvicorn main:app --host 0.0.0.0 --port 8000
 - 入口：商品页 / 订单页右下角「客服」浮动按钮
 - 调 `POST /api/agent/chat`
 - `handoff=true` 显示「已转人工」
-- 代码：`pages/agent/agent.js`、`.wxml`、`.json`
+- 会话连续性：`sessionId` 与消息按用户持久化在本地存储，重进恢复；头部「清空会话」换新 `sessionId` 并清空消息；登出/401 清理本地会话
+- 代码：`pages/agent/agent.js`、`.wxml`、`.wxss`、`.json`
 
 ### 8.5 智能客服待开发（按端拆分）
 
-**当前局限**：`sessionId` 透传到 Python 后没有使用，每轮对话独立、没有记忆；没有 RAG 知识库；`handoff` 只是返回一个标记，没有落库或处理人；Java 与 Python 之间没有鉴权。
+**当前局限**：短期记忆在 Python 进程内存（`InMemorySaver`），重启清空且历史无限增长；没有 RAG 知识库；`handoff` 只是返回一个标记，没有落库或处理人。
 
 #### 后端 Java `b2b-idea`
 
-- [ ] 多轮会话：按 `sessionId` 保存历史消息（内存或新增会话表），并传给 Python（或 Python 自己存，二选一，需先定方案）。
+- [x] 多轮会话：`userId` 从 JWT 透传给 Python，Python 按 `userId:sessionId` 保存短期记忆。
 - [ ] 转人工落库：`handoff=true` 时记录转人工请求（商户、消息、时间），提供管理端查询接口。
-- [ ] Java ↔ Python 鉴权：增加共享密钥 Header，Python 拒绝无密钥请求。
+- [x] Java ↔ Python 鉴权：共享密钥 Header `X-Agent-Secret`，Python 拒绝无密钥请求。
 - [ ] 客服接口限流 / 防刷。
 
 #### Python `b2b-agent`
 
-- [ ] 会话记忆：按 `sessionId` 读写历史消息，支持多轮对话。
+- [x] 会话记忆：按 `thread_id` 读写历史消息，支持多轮对话（滑动窗口/TTL 待补）。
 - [ ] RAG 知识库：整理配送/收费/售后规则文档 → 检索 → 注入 System Prompt。
 - [ ] 关键词转人工改为优先查知识库回答，确实需要时再 `handoff`。
 - [ ] 工具调 Java 前对 `order_no` 做 URL 编码；记录工具调用日志。

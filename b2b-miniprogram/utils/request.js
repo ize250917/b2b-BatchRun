@@ -14,6 +14,8 @@ function request(options) {
       ),
       success(res) {
         if (res.statusCode === 401) {
+          const user = wx.getStorageSync('user') || {};
+          wx.removeStorageSync('agent_session_' + (user.userId || 'anon'));
           wx.removeStorageSync('token');
           wx.removeStorageSync('user');
           wx.reLaunch({ url: '/pages/login/login' });
