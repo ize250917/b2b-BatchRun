@@ -3,16 +3,14 @@
 # 模块：b2b-agent（智能客服 Python 服务）
 # 作用：给 Spring Boot 提供 POST /chat，内部完成：
 #       1) 接收 Java 转发过来的商户 JWT
-#       2) LangChain 调大模型
+#       2) LangGraph Agent 调大模型
 #       3) 模型决定是否调用 query_order / reassign_order
 #       4) 工具带着 JWT 回调 Java 的订单接口
 #       5) 把最终回复返回给 Java
 #
 # 重要说明：
-#   这里没有使用 langchain.agents.AgentExecutor。
-#   原因：Python 3.14 + langchain 0.3.x 的旧 Chain/Pydantic 组合在 import 时会报
-#   "TypeError: 'function' object is not subscriptable"。
-#   手动工具循环只依赖 langchain-core + langchain-openai，行为等价，也更容易理解。
+#   这里用 LangChain 1.x 的 create_agent 组装 Agent（底层是 LangGraph 图）。
+#   短期记忆（checkpointer + thread_id）后续在 chat() 调用处接入。
 # =====================================================================
 
 import os
@@ -21,9 +19,12 @@ from fastapi import FastAPI, Header
 from pydantic import BaseModel
 from dotenv import load_dotenv
 
-from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+from langchain.agents import create_agent
+from langchain_core.messages import HumanMessage
 from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
+from langgraph.errors import GraphRecursionError
+from langgraph.checkpoint.memory import InMemorySaver
 
 # 读取 .env：LLM_API_KEY / LLM_MODEL / LLM_BASE_URL / JAVA_BASE
 # 配置环境
@@ -41,6 +42,8 @@ llm = ChatOpenAI(
     temperature=0,
 )
 
+checkpointer = InMemorySaver()
+
 SYSTEM_PROMPT = """
 你是“批运”的商户客服，服务对象是同城配送的商户。
 
@@ -51,10 +54,11 @@ SYSTEM_PROMPT = """
 4. 查不到订单就如实说查不到，不要猜。
 """
 
-
+#多轮对话（短期记忆）
 class ChatRequest(BaseModel):
     """Java 网关发过来的请求体。"""
     sessionId: str | None = None
+    userId: int | None = None
     message: str
 
 
@@ -91,7 +95,7 @@ def build_tools(authorization: str):
 
     return [query_order, reassign_order]
 
-
+# LangGraph Agent 入口
 @app.post("/chat")
 def chat(req: ChatRequest, authorization: str = Header(...)):
     """
@@ -109,57 +113,46 @@ def chat(req: ChatRequest, authorization: str = Header(...)):
             "toolCalls": [],
         }
 
-    # 2. 创建工具，并把工具 schema 绑定给模型
+    # 2. 每次请求创建工具（捕获当前商户 JWT），再用 create_agent 组装 Agent。
+    #    system 规则由 system_prompt 注入。
     tools = build_tools(authorization)
-    tools_by_name = {item.name: item for item in tools}
-    llm_with_tools = llm.bind_tools(tools)
+    agent = create_agent(llm, tools, system_prompt=SYSTEM_PROMPT,
+                         checkpointer = checkpointer,
+                        )
 
-    # 3. 维护对话消息：
-    #    system 规则 + 用户消息 + 模型回复（可能带 tool_calls）+ 工具结果
-    messages = [
-        SystemMessage(content=SYSTEM_PROMPT),
-        HumanMessage(content=req.message),
-    ]
+    # 3. 调用 Agent。
+    #    短期记忆后续在这里接入：create_agent 传入 checkpointer，
+    #    invoke 的 config 里加 {"configurable": {"thread_id": ...}}。
+    #    recursion_limit 控制工具循环轮数，约等于原来的最多 5 轮。
+    thread_id = f"{req.userId}:{req.sessionId or 'default'}"
+    try:
+        result = agent.invoke(
+            {"messages": [HumanMessage(content=req.message)]},
+            config={"recursion_limit": 12,"configurable": {"thread_id": thread_id}},
+        )
+    except GraphRecursionError:
+        return {
+            "reply": "这个问题有点复杂，已为您转人工客服。",
+            "handoff": True,
+            "toolCalls": [],
+        }
+
+    messages = result["messages"]
+
+    # 4. 从消息记录里提取本轮工具调用（AIMessage.tool_calls），
+    #    保持与小程序约定的返回结构不变。
+    last_human = max(i for i, item in enumerate(messages) if isinstance(item, HumanMessage))
+
     tool_calls_log = []
+    for item in messages[last_human + 1:]:
+        for call in getattr(item, "tool_calls", None) or []:
+            tool_calls_log.append({"name": call["name"], "input": call["args"]})
 
-    # 4. 手动 Agent 循环：模型要工具就执行，最多 5 轮
-    for _ in range(5):
-        response = llm_with_tools.invoke(messages)
-        messages.append(response)
-
-        # 模型没有要求调用工具，说明可以直接回复用户
-        if not response.tool_calls:
-            return {
-                "reply": str(response.content or ""),
-                "handoff": False,
-                "toolCalls": tool_calls_log,
-            }
-
-        # 模型要求调用一个或多个工具
-        for call in response.tool_calls:
-            name = call["name"]
-            args = call["args"]
-            tool_item = tools_by_name.get(name)
-
-            if tool_item is None:
-                result = f"未知工具：{name}"
-            else:
-                try:
-                    result = tool_item.invoke(args)
-                except Exception as exc:
-                    result = f"工具调用失败：{exc}"
-
-            tool_calls_log.append({"name": name, "input": args})
-
-            # 把工具结果写回对话，模型下一轮才能继续推理
-            messages.append(
-                ToolMessage(content=str(result), tool_call_id=call["id"])
-            )
-
-    # 5. 超过最大轮数，转人工兜底
+    # 5. 最后一条消息即模型给用户的最终回复
+    last = messages[-1]
     return {
-        "reply": "这个问题有点复杂，已为您转人工客服。",
-        "handoff": True,
+        "reply": str(last.content or ""),
+        "handoff": False,
         "toolCalls": tool_calls_log,
     }
 

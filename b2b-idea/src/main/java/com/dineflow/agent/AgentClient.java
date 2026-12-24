@@ -44,15 +44,17 @@ public class AgentClient {
      * 调用 Python 的 /chat。
      *
      * @param request       聊天请求（sessionId + message）
+     * @param userId        当前登录商户 ID（来自 JWT，由 Controller 传入）
      * @param authorization 小程序的 Authorization 头，原样转发
      * @return Python 返回的 reply / handoff / toolCalls
      */
-    public AgentChatResponse chat(AgentChatRequest request, String authorization) {
+    public AgentChatResponse chat(AgentChatRequest request, Long userId, String authorization) {
         try {
             return agentRestClient.post()
                     .uri("/chat")
                     .header(HttpHeaders.AUTHORIZATION, authorization)
-                    .body(request)
+                    // 把 userId 一起发给 Python，用于生成 thread_id 区分不同商户的会话
+                    .body(new ForwardRequest(request.sessionId(), userId, request.message()))
                     .retrieve()
                     .body(AgentChatResponse.class);  //把返回的响应体自动反序列化成 AgentChatResponse 对象
         } catch (RestClientException e) {
@@ -60,5 +62,9 @@ public class AgentClient {
             log.warn("Agent 服务调用失败: {}", e.getMessage());
             throw new BizException(HttpStatus.SERVICE_UNAVAILABLE, "客服暂时不可用");
         }
+    }
+
+    /** 发给 Python /chat 的请求体，字段与 Python ChatRequest 对应 */
+    private record ForwardRequest(String sessionId, Long userId, String message) {
     }
 }

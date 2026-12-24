@@ -3,6 +3,7 @@ package com.dineflow.agent;
 import com.dineflow.agent.dto.AgentChatRequest;
 import com.dineflow.agent.dto.AgentChatResponse;
 import com.dineflow.common.ApiResponse;
+import com.dineflow.security.CurrentUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -49,6 +50,8 @@ public class AgentController {
     public ApiResponse<AgentChatResponse> chat(
             @RequestBody AgentChatRequest request,
             @RequestHeader("Authorization") String authorization) {
-        return ApiResponse.ok(agentClient.chat(request, authorization));
+        // userId 从 JWT 里取，不信任前端传的值
+        return ApiResponse.ok(agentClient.chat(request, CurrentUser.id(), authorization));
     }
+
 }
